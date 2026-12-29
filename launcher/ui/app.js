@@ -7,7 +7,6 @@ const $ = (id) => document.getElementById(id);
 
 // ---- words ----
 
-// Windows' language until the settings are read.
 const languageNames = {
   en: 'English', es: 'Español', fr: 'Français', pt: 'Português (Brasil)', ru: 'Русский',
   de: 'Deutsch', ro: 'Română', ar: 'العربية', it: 'Italiano', tr: 'Türkçe',
@@ -20,7 +19,14 @@ function applyLanguage(locale) {
   document.documentElement.lang = lang === 'zh' ? 'zh-Hans' : lang === 'pt' ? 'pt-BR' : lang;
   document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
 }
-applyLanguage(navigator.language);
+// English until the settings say another one was chosen, whatever the language of Windows.
+applyLanguage('en');
+needLanguage(lang);
+/** The language from now on, once its words are there. */
+async function useLanguage(locale) {
+  applyLanguage(locale);
+  await needLanguage(lang);
+}
 const S = { page: 'play', boot: null, engines: null, checks: [], engine: { state: 'idle' }, down: null, update: null, updateError: '', picked: new Set() };
 
 function say(key, ...args) {
@@ -31,12 +37,20 @@ function say(key, ...args) {
 }
 const has = (key) => key in TEXT;
 const locale = () => (lang === 'en' ? 'en-GB' : document.documentElement.lang);
-const num = (v, digits = 0) => (v == null ? '-' : Number(v).toLocaleString(locale(), { minimumFractionDigits: digits, maximumFractionDigits: digits }));
+/** The browser's formatters, each made once: `toLocaleString` makes a new one at every call, and a page has hundreds of figures. */
+const formats = new Map();
+function format(kind, digits, make) {
+  const key = `${locale()} ${kind} ${digits}`;
+  let made = formats.get(key);
+  if (!made) formats.set(key, made = make());
+  return made;
+}
+const num = (v, digits = 0) => (v == null ? '-' : format('num', digits, () => new Intl.NumberFormat(locale(), { minimumFractionDigits: digits, maximumFractionDigits: digits })).format(Number(v)));
 /** Hundredths as the language writes them: "85%", "85 %". */
-const percent = (v, digits = 0) => (v == null ? '-' : (Number(v) / 100).toLocaleString(locale(), { style: 'percent', minimumFractionDigits: digits, maximumFractionDigits: digits }));
+const percent = (v, digits = 0) => (v == null ? '-' : format('percent', digits, () => new Intl.NumberFormat(locale(), { style: 'percent', minimumFractionDigits: digits, maximumFractionDigits: digits })).format(Number(v) / 100));
 const gb = (mb) => num(mb / 1024, mb % 1024 && mb < 102400 ? 1 : 0);
 const bytes = (n) => (n == null ? '-' : n >= 1 << 30 ? `${num(n / 2 ** 30, 1)} GB` : n >= 1 << 20 ? `${num(n / 2 ** 20)} MB` : `${num(n / 1024)} KB`);
-const when = (s) => (s ? new Date(s * 1000).toLocaleString(locale(), { dateStyle: 'medium', timeStyle: 'short' }) : '-');
+const when = (s) => (s ? format('when', 0, () => new Intl.DateTimeFormat(locale(), { dateStyle: 'medium', timeStyle: 'short' })).format(new Date(s * 1000)) : '-');
 /** The same in less room: the year only when it is another. */
 function whenShort(s) {
   if (!s) return '-';
@@ -91,7 +105,7 @@ const ICONS = {
   gear: 'M14 2l.7 2.3 1.8.8 2.2-1.2 2.4 2.8-1.2 2 .7 1.8L23 11v3l-2.5.8-.8 1.8 1.1 2.1-2.5 2.3-2.1-1.2-1.9.7-.7 2h-3.4l-.6-2-2-.8-2 1.1-2.5-2.4 1.1-2.1-.7-1.8L1 14v-3l2.4-.7.8-1.9-1.1-2L5.5 4l2.2 1 1.7-.7L10 2ZM15.6 12.2a3.6 3.6 0 1 1-7.2 0 3.6 3.6 0 0 1 7.2 0Z',
   gpu: 'M2.5 6h19v12h-19zM4 18v2M1 9h1m-1 6h1m17.400-3a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM15.400 8v4l3.600 1.600m-3.600-1.600L12 14', next: 'M8 4 16 12 8 20', ne: 'M5 19 19 5M6 5h13v13', more: 'M5 10.300a1.700 1.700 0 1 0 0 3.400 1.700 1.700 0 0 0 0-3.400zm7 0a1.700 1.700 0 1 0 0 3.400 1.700 1.700 0 0 0 0-3.400zm7 0a1.700 1.700 0 1 0 0 3.400 1.700 1.700 0 0 0 0-3.400z',
   graphics: 'M3 5h18v11H3zM9 20h6M12 16v4', nvidia: 'M7 7h10v10H7zM10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4',
-  performance: 'M4 17a8 8 0 1 1 16 0M12 17l4-6', mods: 'M4 4h7v7H4zM4 13h7v7H4zM13 13h7v7h-7zM16.5 4v7M13 7.5h7', bench: 'M5 20V10M12 20V4M19 20v-7', saves: 'M5 4h11l3 3v13H5zM8 4v5h7V4M8 20v-6h8v6',
+  hyped: 'M13.500 2 4.500 13.500h6.300L9.500 22l10-12.500h-6.600Z', performance: 'M4 17a8 8 0 1 1 16 0M12 17l4-6', mods: 'M4 4h7v7H4zM4 13h7v7H4zM13 13h7v7h-7zM16.5 4v7M13 7.5h7', bench: 'M5 20V10M12 20V4M19 20v-7', saves: 'M5 4h11l3 3v13H5zM8 4v5h7V4M8 20v-6h8v6',
   storage: 'M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3zM4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3', versions: 'M12 3l9 5-9 5-9-5zM3 12l9 5 9-5M3 16l9 5 9-5',
   diag: 'M3 12h4l3-8 4 16 3-8h4', news: 'M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-2 2M7 9h7M7 13h7M7 16h4', settings: 'M4 7h10M18 7h2M4 17h2M10 17h10M14 7a2 2 0 1 0 4 0 2 2 0 1 0-4 0M6 17a2 2 0 1 0 4 0 2 2 0 1 0-4 0',
   community: 'M4 5h16v11H11l-5 4v-4H4zM9 10.5h.01M12 10.5h.01M15 10.5h.01',
@@ -221,7 +235,7 @@ async function reload(again = false) {
   if (b) S.engines = await readEngines();
   if (b) window.SuspectStage?.apply(b);
   S.view = null;
-  applyLanguage(b?.config.lang || S.boot?.windows_lang || 'en');
+  await useLanguage(b?.config.lang || 'en');
   return b;
 }
 async function refreshChecks() {
@@ -818,7 +832,10 @@ PAGES.play = async () => {
   S.latestSession = sessions[0];
   const native = nativeOn();
   // Classic's own: its gentle start, its shaders and what other launchers left for it.
+  // (Both at once, and neither while the engine is at work: its place shows the progress then.)
+  const mode = working() ? null : hypedLook();
   const controls = !native && !working() && toml() ? await call('controls_look').catch(() => null) : null;
+  if (mode) await mode;
   const bad = !native && b.last_bad && !working() && b.game_ok && b.chosen;
   return [
     vsHome(b,sessions[0],controlsSwitch(controls),h('div',{class:'vs-warnings'},
@@ -1697,7 +1714,7 @@ function shadersText(release) {
   return kept == null ? '' : say(kept ? 'v_shaders_kept' : 'v_shaders_again');
 }
 function compatibleRelease(release) {
-  return !release?.min_launcher || versionAtLeast(S.boot.version, release.min_launcher.replace(/^v/, ''));
+  return !release?.min_launcher || versionAtLeast(S.boot.base, release.min_launcher.replace(/^v/, ''));
 }
 async function installRelease(method, release) {
   if (!release || releaseBusy()) return;
@@ -1797,7 +1814,9 @@ function updateCard(launcher) {
       h('span',{class:'note num vu-size'},launcher ? packageSize(release.size) : releaseSizeText(release))),
     incompatible && h('p',{class:'note'},say('e_launcher_old')),
     available && !launcher && shadersText(release) && h('p',{class:'note vu-shaders'},shadersText(release))),
-    available && btn(label,()=>installRelease(action,release), 'primary',
+    // HYPED LAUNCHER itself is not replaced from here: its release has a page, and the player downloads it there.
+    available && launcher && btn(say('hy_page'),()=>attempt('open_link',{which:'hyped_releases'}),'primary',{'data-action':'hyped_releases','aria-label':title+' · '+say('hy_page')}),
+    available && !launcher && btn(label,()=>installRelease(action,release), 'primary',
       {disabled:releaseBusy() || gameBusy() || incompatible,'data-action':action,'aria-label':title+' · '+label}),
     !available && m && h('p',{class:'note vu-outcome'},say(current && (launcher ? !!m.launcher :
       m.engines.length>0 && S.update.engine_newer===false) ? 'v_up_to_date' : 'v_no_package')));
@@ -1806,7 +1825,7 @@ function updateControls() {
   const b=S.boot;
   return h('section',{class:'panel vu-hub'},
     h('div',{class:'spread'},
-      h('div',null,h('h2',null,say('v_updates')),h('bdi',{class:'note'},'GitHub · DKSus17/Suspect')),
+      h('div',null,h('h2',null,say('v_updates')),h('bdi',{class:'note'},'GitHub · DKSus17/Suspect · Hypz36/HYPED-LAUNCHER')),
       b.updates_configured && btn(say(releases.checking ? 'v_checking' : 'v_github'),()=>checkUpdates(), 'primary',
         {id:'vu-check',disabled:releaseBusy()})),
     b.updates_configured && optionRow(say('v_channel'),null,h('div',{class:'seg'},
@@ -2217,7 +2236,8 @@ PAGES.news = async () => {
   const news = m?.news || [];
   if (news[0] && cfg().news_seen !== news[0].id) { await save((c) => { c.news_seen = news[0].id; }); nav(); }
   return [head('news'), h('div', { class: 'stack prefs' }, news.map((n) => panel(words(n.title), n.date, h('p', { style: 'white-space:pre-line;max-width:72ch' }, words(n.body)))),
-    panel(say('news_now'), null, h('ul', { class: 'checks' }, ['news_n1', 'news_n2', 'news_n3'].map((k) => h('li', { class: 'ok-c' }, icon('ok'), h('span', null, say(k)))))),
+    panel(`HYPED LAUNCHER ${S.boot.version}`, null, h('ul', { class: 'checks' }, h('li', { class: 'ok-c' }, icon('ok'), h('span', null, `${say('nav_hyped')}. ${say('hyped_sub')}`)))),
+    panel(`Suspect ${S.boot.base}`, null, h('ul', { class: 'checks' }, ['news_n1', 'news_n2', 'news_n3'].map((k) => h('li', { class: 'ok-c' }, icon('ok'), h('span', null, say(k)))))),
     panel(say('news_local'), null, h('ul', { class: 'checks' }, ['news_l7', 'news_l1', 'news_l2', 'news_l3', 'news_l4', 'news_l5', 'news_l6'].map((k) => h('li', { class: k === 'news_l6' ? 'info-c' : 'ok-c' }, icon(k === 'news_l6' ? 'info' : 'ok'), h('span', null, say(k)))))))];
 };
 
@@ -2268,8 +2288,8 @@ const languageSelect = (attrs) => h('select', { ...attrs, onchange: async (event
   const code = event.target.value;
   await saveAndReload((c) => { c.lang = code; });
   titleBar();
-} }, [['', say('s_lang_auto')], ...Object.entries(languageNames)].map(([code, name]) =>
-  h('option', { value: code, selected: code === (cfg().lang || ''), dir: 'auto', lang: code || lang }, name)));
+} }, Object.entries(languageNames).map(([code, name]) =>
+  h('option', { value: code, selected: code === (cfg().lang || 'en'), dir: 'auto', lang: code }, name)));
 
 const launcherPanel = () => panel(say('s_launcher'), null, optionRow(say('s_language'), null, languageSelect({ id: 'launcher-language' })),
   optionRow(say('s_game'), cfg().game_dir || say('s_game_none'), btn(say('choose'), chooseGame)), !toml() && !nativeOn() && toggle('skip_intro', 's_skip'), toggle('close_to_game', 's_min'), nativeOn() && discordRow(), S.boot.updates_configured && toggle('check_updates', 's_updates'),
@@ -2287,7 +2307,7 @@ function homeWhy() {
 /** The launcher's own file takes its name of 3.0.0, when the program says it can: asked for here alone, and told first
  * what the player has to make again. The program opens the new name and closes this window. */
 async function renameLauncher(e) {
-  const key = e.currentTarget, name = 'Suspect-Launcher.exe';
+  const key = e.currentTarget, name = 'HYPED-Launcher.exe';
   // (The name in one piece: word joiners round its hyphen.)
   const whole = name.replace('-', '\u2060-\u2060');
   if (!(await ask(say('rename_q', whole), { yes: say('rename_do', whole) }))) return;
@@ -2302,27 +2322,27 @@ async function renameLauncher(e) {
 }
 const foldersPanel = () => panel(say('s_folders'), null,
   ['home', 'logs', 'reports', 'screenshots'].map((w) => optionRow(say(`f_${w}`), w === 'home' && [S.boot.home, homeWhy() && h('p', { class: 'note' }, homeWhy())], btn(say('open_folder'), () => attempt('open_folder', { which: w })))),
-  S.boot.launcher_rename && optionRow(S.boot.launcher_file || '', null, btn(say('rename_do', 'Suspect-Launcher.exe'), renameLauncher, '', { disabled: gameBusy(), 'data-focus': 'launcher-rename' })));
+  S.boot.launcher_rename && optionRow(S.boot.launcher_file || '', null, btn(say('rename_do', 'HYPED-Launcher.exe'), renameLauncher, '', { disabled: gameBusy(), 'data-focus': 'launcher-rename' })));
 
 function aboutPanel() {
   const b = S.boot;
-  return panel(say('s_about'), null, ['about_1', 'about_2', 'about_3'].map((k) => h('p', { class: 'sub', style: 'margin-top:8px' }, say(k))), h('p', { class: 'note num', style: 'margin-top:10px' }, [`${say('v_launcher')} ${b.label || b.version}`, S.engines?.native.installed && `${ENGINES.native} ${S.engines.native.version}`, b.chosen && `${S.engines ? ENGINES.classic : say('engine')} ${b.chosen}`].filter(Boolean).join(' · ')));
+  return panel(say('s_about'), null, ['about_hyped', 'about_1', 'about_2', 'about_3'].map((k) => h('p', { class: 'sub', style: 'margin-top:8px' }, say(k))), h('p', { class: 'note num', style: 'margin-top:10px' }, [`${say('v_launcher')} ${b.label || b.version}`, S.engines?.native.installed && `${ENGINES.native} ${S.engines.native.version}`, b.chosen && `${S.engines ? ENGINES.classic : say('engine')} ${b.chosen}`].filter(Boolean).join(' · ')));
 }
 
 PAGES.settings = async () => [head('settings'), h('div', { class: 'stack prefs' }, launcherPanel(), importNotHere(), await quickPanel(), addonsPanel(), S.boot.chosen && optionPanels('settings'), foldersPanel(), aboutPanel())];
 
-/** A button to one of our communities, with the mark that it has at the top of the window. */
+/** A button to a project's page, with the mark that it has under "more". */
 const community = (which, name) => btn([$(`btn-${which}`)?.querySelector('svg')?.cloneNode(true), name], () => attempt('open_link', { which }), 'marked');
 
 PAGES.community = async () => {
   const text = (await attempt('report_text', { id: null })) || '';
-  return [head('community'), h('div', { class: 'stack prefs' }, panel(null, null, optionRow(say('dc_join'), say('community_sub'), h('div', { class: 'row-flex' }, community('fluxer', 'Fluxer'))),
+  return [head('community'), h('div', { class: 'stack prefs' }, panel(null, null, optionRow(say('hy_github'), say('community_sub'), h('div', { class: 'row-flex' }, community('hyped', 'GitHub'))), optionRow(say('hy_origin'), 'DKSus17/Suspect', h('div', { class: 'row-flex' }, community('suspect', 'GitHub'))),
     optionRow(say('d_share'), say('d_share_sub'), h('div', { class: 'row-flex' }, copyButton(text))), h('p', { class: 'note' }, say('dc_preview')), h('pre', { class: 'report' }, text)))];
 };
 
 // ---- frame ----
 
-const ORDER = ['play', 'graphics', 'display', 'nvidia', 'performance', 'boost', 'mods', 'bench', 'pc', 'saves', 'achievements', 'storage', 'versions', 'diag', 'news', 'settings', 'controls', 'overlay', 'options', 'presets', 'community'];
+const ORDER = ['play', 'graphics', 'display', 'nvidia', 'hyped', 'performance', 'boost', 'mods', 'bench', 'pc', 'saves', 'achievements', 'storage', 'versions', 'diag', 'news', 'settings', 'controls', 'overlay', 'options', 'presets', 'community'];
 /** Pages of what only the engines with suspect.toml have. */
 const TOML_ONLY = ['display', 'achievements', 'controls', 'overlay', 'options', 'presets'];
 /** Pages that are the options of an engine: without one there is nothing to choose. */
@@ -2432,12 +2452,13 @@ function vsHome(b,session,controls,warnings,place){
  return h('section',{class:'vs-home'},
    h('button',{type:'button',id:'vs-status','aria-expanded':'false','aria-controls':'vs-info',title:playText(),onclick:()=>vsToggleInfo(true)},
      h('i',{class:'vs-led'+(failed?' bad':ready?' live':busy?' busy':'')}),h('span',{id:'play-text'},playText().split(/(?<=\.)\s|(?<=。)/)[0].replace(/[.。]$/,''))),
-   h('h1',{class:'vs-title'},'Suspect'),
+   h('h1',{class:'vs-title'},'HYPED LAUNCHER'),
    h('div',{class:'vs-rule'}),
    h('span',{class:'eyebrow'},say('engine')),
    S.engines?engineSwitch():h('div',{class:'vs-edition'},b.chosen?String(b.chosen):say('v_not_installed')),
    h('div',{class:'vs-flow'},
      h('button',{type:'button',class:'vs-device',title:gpuName,onclick:()=>vsToggleInfo(true)},gpuIcon(),h('span',null,gpuName),chev()),
+     !busy&&hypedKey(),
      controls,
      warnings),
    place,
@@ -2503,6 +2524,10 @@ function titleBar() {
     $(id).title = say(key);
     $(id).setAttribute('aria-label', say(key));
   }
+  for (const [id, key] of [['btn-hyped', 'hy_github'], ['btn-suspect', 'hy_origin']]) {
+    if ($(id)) $(id).title = say(key);
+    $(id)?.setAttribute('aria-label', say(key));
+  }
   const version = String(S.boot?.version || '').replace(/^v/i, '').replace('-beta', ' Beta');
   $('tb-version').textContent = version;
   $('tb-version').title = `${say('v_launcher')} ${version}`;
@@ -2513,7 +2538,7 @@ function titleBar() {
 
 // One panel of glass for every page: its group's title, the group's pages as tabs, and the page's own parts below.
 const garageGroups = {
- graphics: ['display','graphics','nvidia'], performance: ['performance','boost','bench'], mods:['mods'],
+ graphics: ['display','graphics','nvidia'], performance: ['hyped','performance','boost','bench'], mods:['mods'],
  saves:['saves','achievements','storage','versions'], diag:['diag','pc','news','community'], settings:['settings','controls','overlay','options','presets']
 };
 function supportsPro(){
@@ -2636,7 +2661,7 @@ function garage(page,parts){
    // What is Classic's is not news of SUSPECT NATIVE.
    const fresh=(toml()?[['options',say('nav_options'),say('news_options')],['achievements',say('nav_achievements'),say('news_achievements')],['pc',say('nav_pc'),say('news_pc')]]
      :[['graphics','PS5 Pro',say('pd_ps5-pro')],['nvidia','70%',say('v_70%')]]).filter(([p])=>!classicOnly(p));
-   if(fresh.length)content.prepend(h('div',{class:'g-news'},h('h2',null,'Suspect '+String(S.boot.version).replace('-beta',' Beta')),
+   if(fresh.length)content.prepend(h('div',{class:'g-news'},h('h2',null,'Suspect '+S.boot.base),
      ...fresh.map(([p,k,d])=>h('button',{type:'button',onclick:()=>go(p)},icon(p),h('span',null,h('strong',null,k),h('small',null,d)),h('i',{class:'vs-chevron'})))));
  }
  // "Reset" and "Apply" stay in sight at the foot of the panel, whatever the list is scrolled to.
@@ -2827,7 +2852,7 @@ async function start() {
   $('btn-min').addEventListener('click', () => win.minimize());
   $('btn-max').addEventListener('click', () => win.toggleMaximize());
   $('btn-close').addEventListener('click', () => win.close());
-  for (const which of ['x', 'tiktok', 'patreon', 'fluxer']) $(`btn-${which}`).addEventListener('click', () => attempt('open_link', { which }));
+  for (const which of ['hyped', 'suspect']) $(`btn-${which}`).addEventListener('click', () => attempt('open_link', { which }));
   // The window in sight, with the keyboard, or neither: the scene behind the glass goes by it.
   T.event.listen('window', ({ payload }) => window.SuspectStage?.windowState(payload));
   T.event.listen('engine', async ({ payload: p }) => {
@@ -2903,7 +2928,7 @@ async function start() {
     $('splash-text').textContent = /^home_(unreachable|note_)/.test(String(e)) ? errorText(e) : `${say('loading_failed')}: ${e}`;
     return;
   }
-  applyLanguage(cfg().lang || S.boot.windows_lang);
+  await useLanguage(cfg().lang || 'en');
   titleBar();
   window.SuspectStage?.apply(S.boot);
   await go('play');

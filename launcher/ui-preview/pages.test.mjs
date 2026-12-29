@@ -33,7 +33,7 @@ async function open(query) {
   }
   const run = (name, source = text(name)) => vm.runInContext(source, context, { filename: name });
   run('mock.js');
-  for (const name of ['i18n.js', 'options.js', 'locales.js', 'picture.js', 'settings.js', 'native-words.js', 'native-settings.js', 'share.js', 'import.js', 'tools.js', 'boost-words.js', 'boost.js', 'prepare.js']) run(`../ui/${name}`);
+  for (const name of ['i18n.js', 'options.js', 'language.js', ...readdirSync(at('../ui/lang')).map((f) => `lang/${f}`), 'picture.js', 'settings.js', 'native-settings.js', 'share.js', 'import.js', 'tools.js', 'boost-words.js', 'boost.js', 'hyped-words.js', 'hyped.js', 'prepare.js']) run(`../ui/${name}`);
   // The window's own start needs its page; here each part is asked for by itself.
   run('../ui/app.js', `${text('../ui/app.js').split('\nstart().catch(')[0]}\nglobalThis.app = { NATIVE_PAGES, S, PAGES, ORDER, TOML_ONLY, TEXT, OPTION_TEXT, WORD_TEXT, REASON_TEXT, pageOf, pageThere, go, draw, reload, prep, prepareEnded, countTo, playText, playButton, doPlay, initMusic, applyLanguage, errorText, loadView, placeOf, offered, modeSize, dlss5ByItself, dropped, refreshChecks, checkUpdates };`);
   const missing = new Set();
@@ -145,6 +145,14 @@ for (const code of modCodes) assert.ok(`e_${code}` in later.words, `the error "$
 }
 
 // ---- languages, and the engines of before ----
+
+{
+  // English until another language is chosen, whatever Windows' own (the page's `navigator.language` is Spanish here).
+  const w = await open('?later&nolang');
+  await w.go('play');
+  assert.ok(w.main.textContent.includes('Play'), w.main.textContent.slice(0, 300));
+  assert.equal(w.document.documentElement.lang, 'en');
+}
 
 for (const query of ['?later&own&oldmenu=on&rich&updates&stable', '?later&engines=native&own&elsewhere&also&before&winmm', '?later&home=radio', '?later&own&elsewhere&also&before&mfg', '?later&files&card=50&nr&dlc&mfg', '?later&running', '?later&import&rich', '?later&shaders=none', '?later&shaders=partly', '?bad&stable', '?new', '?new&updates', '?new&fresh&homewhy=chosen', '?mfggone&uw&nohags']) {
   const w = await open(query);
@@ -1698,4 +1706,53 @@ const button = (label) => later.main.querySelectorAll('button').find((b) => b.te
   // (The page asks again for as long as it is the one in sight.)
   for (const one of [off, w, none]) await one.go('pc');
 }
+// ---- HYPED MODE ----
+
+{
+  const told = (w, name) => [...w.calls].filter(([c]) => c === name).map(([, args]) => JSON.parse(JSON.stringify(args)));
+  const levels = (w) => w.main.querySelectorAll('.hy-level').map((b) => [b.getAttribute('data-level'), b.getAttribute('aria-checked')]);
+  let w = await open('?later');
+  await w.go('play');
+  assert.ok(w.main.querySelector('.vs-hyped') && !w.main.querySelector('.vs-hyped').classList.contains('is-on'), 'the first page has its line');
+  await w.go('hyped');
+  assert.deepEqual(levels(w), [['off', 'true'], ['turbo', 'false'], ['max', 'false']]);
+  await w.main.querySelectorAll('.hy-level')[1].fire('click');
+  assert.deepEqual(told(w, 'hyped_set'), [{ level: 'turbo' }]);
+  assert.deepEqual(levels(w), [['off', 'false'], ['turbo', 'true'], ['max', 'false']]);
+  // The level in force asks for nothing when it is pressed again.
+  await w.main.querySelectorAll('.hy-level')[1].fire('click');
+  assert.equal(told(w, 'hyped_set').length, 1);
+  await w.go('play');
+  assert.ok(w.main.querySelector('.vs-hyped').classList.contains('is-on'));
+  // Its test: one side goes without every switch and the other has them all, whatever is chosen.
+  await w.go('hyped');
+  await w.main.querySelectorAll('button').find((b) => b.getAttribute('data-focus') === 'hyped-test').fire('click');
+  const [{ plan, rounds }] = told(w, 'bench_new');
+  assert.equal(rounds, 1);
+  assert.equal(plan.order, 'abba');
+  const [a, b] = plan.variants.map((v) => Object.entries(v.set));
+  assert.ok(a.length === 8 && b.length === 8 && a.every(([, v]) => v === '') && b.every(([, v]) => v === '1'));
+  // Native has none of the switches: no Turbo, no list and no test of it.
+  w = await open('?later&engines=native&hyped=max&hypedtouched');
+  await w.go('hyped');
+  assert.deepEqual(levels(w), [['off', 'false'], ['max', 'true']]);
+  assert.ok(w.main.textContent.includes(w.words.hy_max_native_d[w.S.boot.config.lang === 'en' ? 0 : 1]) && !w.main.querySelector('.hy-what'));
+  assert.ok(w.main.querySelector('.hy-touched').textContent.includes('2'));
+  // A game that is open: nothing can be pressed.
+  w = await open('?later&running');
+  await w.go('hyped');
+  assert.ok(w.main.querySelectorAll('.hy-level').every((l) => l.disabled || l.getAttribute('disabled') !== null));
+  // Without an engine there is nothing to raise, and the way to one is there.
+  w = await open('?new');
+  await w.go('hyped');
+  assert.equal(levels(w).length, 0);
+  // What the window says of itself has its own name, in every language. (Suspect is named for its engines, its folder and the credits.)
+  for (const key of ['storage_sub', 'mods_sub', 'mo_replaces', 'mo_removed', 'news_sub', 'e_home_place_write']) {
+    for (const [lang, text] of [['en', w.words[key][0]], ['es', w.words[key][1]], ...Object.entries(w.locales).map(([l, texts]) => [l, texts[key]])]) {
+      assert.ok(text.includes('HYPED LAUNCHER') && !/Suspect/.test(text), `${lang} ${key}: ${text}`);
+    }
+  }
+  assert.ok(w.words.about_hyped[0].includes('DKSus17') && w.words.about_hyped[0].includes('Suspect'), 'whose work this is made from');
+}
+
 console.log(`${rows.length} options on ${new Set(place.values()).size} pages`);

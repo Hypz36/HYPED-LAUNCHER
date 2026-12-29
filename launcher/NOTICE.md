@@ -1,3 +1,17 @@
+# HYPED LAUNCHER — notices
+
+HYPED LAUNCHER is a **modified version of the launcher of Suspect v3.1.1** (https://github.com/DKSus17/Suspect, commit
+`7233a6a`, GPL-3.0-or-later), modified by Hypz36 since 2026-12-29. What was changed is in `CHANGELOG.md`: the name, the
+look, the way packages are installed and languages are loaded, HYPED MODE, and the launcher's own updates. It is not a
+release of the Suspect project, which did not make it, does not endorse it and does not answer for it.
+
+It downloads Suspect's engines, unchanged, from Suspect's own releases. It is under the same licence, GPL-3.0-or-later,
+and its source is https://github.com/Hypz36/HYPED-LAUNCHER.
+
+Everything below is Suspect's own notice as it came. "The launcher", "we" and "our" in it are Suspect's.
+
+---
+
 # Suspect Launcher — third-party notices
 
 Suspect is developed by the Suspect project. This launcher is a version, modified by the Suspect project since

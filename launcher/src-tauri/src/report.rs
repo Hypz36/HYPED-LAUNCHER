@@ -250,7 +250,7 @@ pub fn text(launcher: &str, pc: &crate::gpu::Pc, s: Option<&crate::sessions::Ses
     let mut t = String::new();
     let native = s.is_some_and(|s| s.engine.starts_with("native-"));
     let card = pc.card_for(native).or(pc.card.as_ref()).or(pc.native_card.as_ref()).cloned().unwrap_or_default();
-    t += &format!("## Version / Versión\n- Suspect {} (launcher {launcher})\n\n", s.map_or("-", |s| s.engine.as_str()));
+    t += &format!("## Version / Versión\n- Engine {} (HYPED LAUNCHER {launcher}, made from Suspect's launcher {})\n\n", s.map_or("-", |s| s.engine.as_str()), crate::SUSPECT_BASE);
     t += &format!("## PC / Equipo\n- GPU and driver / GPU y driver: {} {} ({} MB VRAM), driver {}\n", card.name, card.arch_name, card.vram_mb, card.driver);
     t += &format!("- CPU (cores/threads): {} ({}/{})\n- RAM / VRAM: {} MB / {} MB\n", pc.cpu, pc.cores, pc.threads, pc.ram_mb, card.vram_mb);
     t += &format!("- Windows build: {}\n- Monitor: {}x{} @ {} Hz\n\n", pc.windows, pc.width, pc.height, pc.refresh);
@@ -279,7 +279,7 @@ pub fn text(launcher: &str, pc: &crate::gpu::Pc, s: Option<&crate::sessions::Ses
         t += &format!("- Device lost / Dispositivo perdido: {} (DRED: {})\n", if m.device_error.is_empty() { "yes" } else { &m.device_error }, if m.dred { "yes" } else { "no" });
     }
     t += &format!("- Streamline errors: {}\n- Log errors / Errores en el registro: {}\n\n", m.streamline_errors, m.errors);
-    t += "Read by the Suspect launcher from the engine's own files. \"-\": not measured. No paths or identifiers.\n";
+    t += "Read by HYPED LAUNCHER from the engine's own files. \"-\": not measured. No paths or identifiers.\n";
     crate::redact::sanitize(&t, secrets)
 }
 

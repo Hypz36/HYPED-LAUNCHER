@@ -2,10 +2,12 @@
 """Writes the licences of what is compiled into the two programs:
 
   crates-engine.txt           the Rust crates in suspect-classic.exe, and the code ported into its source
-  crates-launcher.txt         the Rust crates in Suspect-Launcher.exe, and Microsoft's WebView2 loader
+  crates-launcher.txt         the Rust crates in HYPED-Launcher.exe, and Microsoft's WebView2 loader
   rust-standard-library.html  the Rust project's own notices for the standard library in both
 
-    python -I scripts\crate-licenses.py <repository> <output folder>
+    python -I scripts\crate-licenses.py <repository> <output folder> [launcher]
+
+With "launcher", only the last two: the engine is not built here, and its packages bring their own.
 
 Standard library only. Builds nothing, changes nothing in the repository, uses no network
 (cargo metadata and cargo tree, --locked --offline). A text that repeats is written once and referred to.
@@ -25,7 +27,7 @@ CRATES_IO = "registry+https://github.com/rust-lang/crates.io-index"
 PROGRAMS = [
     # title, manifest, package, extra cargo arguments (as scripts/build-*.ps1 build them), output
     ("suspect-classic.exe", "engine/Cargo.toml", "suspect", [], "crates-engine.txt"),
-    ("Suspect-Launcher.exe", "launcher/src-tauri/Cargo.toml", "victory-suspect-launcher",
+    ("HYPED-Launcher.exe", "launcher/src-tauri/Cargo.toml", "hyped-launcher",
      ["--features", "tauri/custom-protocol"], "crates-launcher.txt"),
 ]
 # The whole name, or the name before the first separator, says that a file is a licence or a notice.
@@ -195,8 +197,9 @@ def notice_in_source(path, first, last):
 
 
 def main():
-    if len(sys.argv) != 3:
+    if len(sys.argv) not in (3, 4) or sys.argv[3:] not in ([], ["launcher"]):
         raise SystemExit(__doc__)
+    programs = PROGRAMS[1:] if sys.argv[3:] else PROGRAMS
     repository, out = pathlib.Path(sys.argv[1]).resolve(), pathlib.Path(sys.argv[2]).resolve()
     out.mkdir(parents=True, exist_ok=True)
     home = pathlib.Path.home()
@@ -205,7 +208,7 @@ def main():
     sysroot = pathlib.Path(run(["rustc", "--print", "sysroot"], repository / "engine").strip())
     incomplete = []
 
-    for title, manifest, name, extra, output in PROGRAMS:
+    for title, manifest, name, extra, output in programs:
         metadata = json.loads(run(["cargo", "metadata", "--format-version", "1", "--locked", "--offline", "--filter-platform",
                                    TARGET, "--manifest-path", str(repository / manifest), *extra]))
         root, packages = linked(metadata, name)

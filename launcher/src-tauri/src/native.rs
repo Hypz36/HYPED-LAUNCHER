@@ -310,9 +310,7 @@ pub fn plan(home: &Home, cfg: &Config, pc: &Pc) -> Result<Start, String> {
     env.insert("SUSPECT_NATIVE_PRELOAD_WINDOW".to_string(), "0".to_string());
     // The folder of the Mods page, and no other.
     env.insert("SUSPECT_NATIVE_MODS_DIR".to_string(), home.mods().display().to_string());
-    if !cfg.lang.is_empty() {
-        env.insert("SUSPECT_NATIVE_LANGUAGE".to_string(), cfg.lang.clone());
-    }
+    env.insert("SUSPECT_NATIVE_LANGUAGE".to_string(), cfg.language().to_string());
     // Without a choice nothing is said, and Native's own menu decides. Both are said with one: what that menu kept would be
     // added to a choice said by half, and leave neither the keyboard nor the controller.
     let (keys, no_pads) = match cfg.native_controls.as_str() { "keys" => ("1", "1"), "pad" => ("0", "0"), _ => ("", "") };
@@ -868,7 +866,7 @@ pub fn run(home: &Home, cfg: &Config, pc: &Pc, bare: bool, say: &dyn Fn(Progress
     if bare {
         without_mods(&mut start);
     }
-    let (ended, played) = play(home, &start, discord_on(home, cfg).then(|| if cfg.lang.is_empty() { crate::windows_lang() } else { cfg.lang.as_str() }), say)?;
+    let (ended, played) = play(home, &start, discord_on(home, cfg).then(|| cfg.language()), say)?;
     let mut summary = crate::logscan::scan_file(&ended.log).unwrap_or_default();
     if summary.minutes == 0.0 {
         summary.minutes = (played.as_secs_f64() / 6.0).round() / 10.0;
@@ -1209,6 +1207,8 @@ mod tests {
         assert_eq!((start.tag.as_str(), start.exe_sha256.as_str()), ("native-v3.0.1", note.exe_sha256.as_str()));
         assert_eq!(start.env["SUSPECT_NATIVE_HOME"], home.root.join("native").join("home").display().to_string());
         assert_eq!((start.env["SUSPECT_NATIVE_UPDATE_CHECK"].as_str(), start.env["SUSPECT_NATIVE_LANGUAGE"].as_str()), ("0", "es"));
+        // English while no language was chosen, whatever Windows' own.
+        assert_eq!(plan(home, &Config { lang: String::new(), ..cfg.clone() }, &pc).unwrap().env["SUSPECT_NATIVE_LANGUAGE"], "en");
         assert_eq!(start.env["SUSPECT_NATIVE_PRELOAD_WINDOW"], "0", "the work before the game is shown by this launcher alone");
         assert!(!start.env.contains_key("SUSPECT_NATIVE_DLSS_PATH"), "no NVIDIA card, none of its files");
         for (choice, want) in [("", None), ("keys", Some(("1", "1"))), ("pad", Some(("0", "0"))), ("other", None)] {

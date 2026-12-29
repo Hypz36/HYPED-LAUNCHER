@@ -1,7 +1,6 @@
 // Side-by-side component updates. The webview supplies only a release tag,
 // never a download address, launch command or executable path.
 use super::{dialect, engine, home, nvfiles, selfupdate, update, Answer, Config, Home, VERSION};
-use std::path::Path;
 use std::time::Duration;
 
 pub(super) fn idle() -> Answer<()> {
@@ -91,34 +90,6 @@ pub(super) fn restart_same(home: &Home) -> Answer<()> {
     let program = std::env::current_exe().map_err(|e| e.to_string())?;
     selfupdate::watch_ready(&home.launcher(), VERSION, Duration::from_secs(30),
         || std::process::Command::new(program).spawn())
-}
-
-pub(super) fn replace_launcher(home: &Home, r: &update::Release, file: &Path) -> Answer<()> {
-    let program = std::env::current_exe().map_err(|e| e.to_string())?;
-    let new = selfupdate::new_of(&program);
-    // Left by an update that was cut: with it there, none after it would ever go on.
-    let _ = std::fs::remove_file(&new);
-    let mut source = std::fs::File::open(file).map_err(|e| e.to_string())?;
-    let mut target = std::fs::OpenOptions::new().write(true).create_new(true)
-        .open(&new).map_err(|e| e.to_string())?;
-    let copy = std::io::copy(&mut source, &mut target)
-        .and_then(|n| target.sync_all().map(|()| n)).map_err(|e| e.to_string());
-    drop(target);
-    drop(source);
-    let staged = (|| {
-        if copy? != r.size || !update::sha256_file(&new)?.eq_ignore_ascii_case(&r.sha256) {
-            return Err("download_wrong".into());
-        }
-        idle()?;
-        selfupdate::swap(&program, &new)
-    })();
-    if let Err(e) = staged {
-        let _ = std::fs::remove_file(new);
-        return Err(e);
-    }
-    let _ = std::fs::remove_file(file);
-    selfupdate::start_and_watch(&program, &home.launcher(), &r.version, Duration::from_secs(30),
-        || std::process::Command::new(&program).spawn())
 }
 
 #[cfg(test)]

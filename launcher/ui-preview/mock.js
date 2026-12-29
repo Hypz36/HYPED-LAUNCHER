@@ -17,7 +17,7 @@
   // ?later: an engine with suspect.toml (?running: with the game open; ?rich: presets, copies, changes made in F10 and
   // what came from the earlier engine; ?before231: one whose automatic frame generator is FSR, not its own).
   const later = q.has('later');
-  const config = { fsr4xyz_enabled: false, lang: q.get('lang') || 'es', game_dir: q.has('new') || q.has('nogame') ? '' : 'D:\\Games\\Example', selected: '', channel: 'stable', picture: 'series-s', options: { upscaler: 'dlss', upscaler_mode: 'quality' }, vram: { profile: q.get('vram') || 'auto', guard: true, target_pct: 0, kept_mips_mb: 0, stream_budget_mb: 0, card_budget_mb: 0, inflate_cache_mb: 0 }, experiments: {}, skip_intro: true, measure: true, dred: false, backups_dir: '', check_updates: true, close_to_game: true, news_seen: '',
+  const config = { fsr4xyz_enabled: false, lang: q.has('nolang') ? '' : q.get('lang') || 'es', game_dir: q.has('new') || q.has('nogame') ? '' : 'D:\\Games\\Example', selected: '', channel: 'stable', picture: 'series-s', options: { upscaler: 'dlss', upscaler_mode: 'quality' }, vram: { profile: q.get('vram') || 'auto', guard: true, target_pct: 0, kept_mips_mb: 0, stream_budget_mb: 0, card_budget_mb: 0, inflate_cache_mb: 0 }, experiments: {}, skip_intro: true, measure: true, dred: false, backups_dir: '', check_updates: true, close_to_game: true, news_seen: '',
     // The window's own: ?intro (its opening plays), ?still (reduced motion), ?ui=full|light (else automatic; ?nogpu: a PC the program calls light).
     intro: q.has('intro'), reduced_motion: q.has('still'), ui_quality: q.get('ui') || 'auto' };
   const onoff = ['off', 'on'];
@@ -76,7 +76,7 @@
   // ?twin: an older launcher beside this one. ?rename: this launcher still has its old name and can take the new one.
   const HOME_NEW = 'C:\\Users\\You\\AppData\\Local\\Suspect', HOME_OLD = 'C:\\Users\\You\\AppData\\Local\\VIctorySuspect';
   const homeNotice = q.get('home') || '', homeWhy = q.get('homewhy') || (['both_exist', 'both_data', 'launcher_inside', 'radio'].includes(homeNotice) ? homeNotice : '');
-  const HOME_NOW = homeWhy ? HOME_OLD : HOME_NEW, launcherFile = q.has('rename') ? 'VIctory-Suspect-Launcher.exe' : 'Suspect-Launcher.exe';
+  const HOME_NOW = homeWhy ? HOME_OLD : HOME_NEW, launcherFile = q.has('rename') ? 'HYPED.exe' : 'HYPED-Launcher.exe';
   let twinGone = false;
   // ?extgame=<ms>: the game was opened without this window, and closes by itself after that long (6000).
   const extGame = () => q.has('extgame') && performance.now() < (Number(q.get('extgame')) || 6000);
@@ -85,7 +85,7 @@
     // ?shaders=none|partly: nothing prepared yet, or a first start that has some left to make. ?poweroff=<how the countdown ends>.
     // ?before210: an engine that does not say at the end of a preparation whether everything was saved.
     shaders: q.get('shaders') || '', says_whole: later && !q.has('before210'), own_generator: later && !q.has('before231'),
-    version: q.get('version') || '2.0.0', label: `v${q.get('version') || '2.0.0'}`, home: HOME_NOW, home_why: homeWhy, home_notice: homeNotice, home_other: homeNotice === 'radio' ? `${HOME_OLD}\\versions\\v1.0.0\\community` : ['old_again', 'old_other'].includes(homeNotice) ? HOME_OLD : ['both_exist', 'both_data'].includes(homeNotice) ? HOME_NEW : '', home_fresh: q.has('fresh'), launcher_file: launcherFile, launcher_rename: q.has('rename'), launcher_twin: q.has('twin') && !twinGone ? { name: 'VIctory-Suspect-Launcher.exe', version: '2.4.0' } : null, windows_lang: 'es', config, tier: 8, effective_tier: 8, game_ok: !!config.game_dir, busy: false, running: extGame() ? 'suspect' : '', ui_light: config.ui_quality === 'light' || (config.ui_quality !== 'full' && q.has('nogpu')),
+    version: q.get('version') || '2.0.0', base: '3.1.1', label: `v${q.get('version') || '2.0.0'}`, home: HOME_NOW, home_why: homeWhy, home_notice: homeNotice, home_other: homeNotice === 'radio' ? `${HOME_OLD}\\versions\\v1.0.0\\community` : ['old_again', 'old_other'].includes(homeNotice) ? HOME_OLD : ['both_exist', 'both_data'].includes(homeNotice) ? HOME_NEW : '', home_fresh: q.has('fresh'), launcher_file: launcherFile, launcher_rename: q.has('rename'), launcher_twin: q.has('twin') && !twinGone ? { name: 'VIctory-Suspect-Launcher.exe', version: '2.4.0' } : null, config, tier: 8, effective_tier: 8, game_ok: !!config.game_dir, busy: false, running: extGame() ? 'suspect' : '', ui_light: config.ui_quality === 'light' || (config.ui_quality !== 'full' && q.has('nogpu')),
     pc: { card: { name: { 20: 'NVIDIA GeForce RTX 2070', 30: 'NVIDIA GeForce RTX 3070', 40: 'NVIDIA GeForce RTX 4070', 50: 'NVIDIA GeForce RTX 5080' }[series], vram_mb: rtx50 ? 16303 : 8018, budget_mb: rtx50 ? 15200 : 7250, driver: '621.47', arch_name: { 20: 'Turing', 30: 'Ampere', 40: 'Ada Lovelace', 50: 'Blackwell' }[series] }, hybrid: false, width: screen.width, height: screen.height, refresh: 144, cpu: 'AMD Ryzen 5 5600X 6-Core Processor', cores: 6, threads: 12, ram_mb: 16309, free_ram_mb: 6709,
       hags, features },
     neural_model: q.has('nr') || found === 'model', open_neural: q.has('opennr') || found === 'open', fsr4xyz_available: !q.has('new') && !q.has('v100') && !q.has('nofsr') && !q.has('noint8'), fsr_runtime: !q.has('nofsr'), mfg_unlocker: unlocker, screen, in_game: inGame, addons, native_addons: addons.filter((a) => config.native_addons?.[a.key] ?? a.state === 'installed').map((a) => a.key), native_discord: config.native_discord ?? true,
@@ -97,8 +97,15 @@
     experiments: [['SUSPECT_NV_SKIP_EMPTY_DRAWS', ['1'], 'fps'], ['SUSPECT_NV_CORE_THREADS', ['main', 'busiest'], 'fps'], ['SUSPECT_DSTORAGE_WORKERS', ['4', '6'], 'stutter'], ['SUSPECT_NV_DSTORAGE_PRIORITY', ['above', 'normal', 'below'], 'stutter'], ['SUSPECT_HEAP_KIND_LOCKS', ['1'], 'stutter'], ['SUSPECT_VSYNC_HOLD', ['1'], 'stutter'], ['SUSPECT_NV_RESIDENCY_PRIORITY', ['1'], 'vram'], ['SUSPECT_DLSS_KEEP_SR', ['auto'], 'vram'], ['SUSPECT_ASYNC_COMPUTE', ['0'], 'stability'], ...['SUSPECT_SHADER_PACK_101', 'SUSPECT_STREAM_BUDGET_FIFTHS', 'SUSPECT_COMPACT_TIGHT', 'SUSPECT_KEPT_MIPS_TIGHT', 'SUSPECT_UPLOAD_SPARES_TWO', 'SUSPECT_DSTORAGE_FEW_WORKERS', 'SUSPECT_DSTORAGE_IO_HINT'].map((k, i) => [k, ['1'], i ? 'vram' : 'fps', '1.0.1'])].map(([key, values, aim, since = '']) => ({ key, values, aim, since })),
     profiles: [['current', []], ['shader_pack', ['SUSPECT_SHADER_PACK_101']], ['vram8', ['SUSPECT_STREAM_BUDGET_FIFTHS', 'SUSPECT_COMPACT_TIGHT', 'SUSPECT_KEPT_MIPS_TIGHT', 'SUSPECT_UPLOAD_SPARES_TWO', 'SUSPECT_DSTORAGE_FEW_WORKERS', 'SUSPECT_DSTORAGE_IO_HINT']], ['max', ['SUSPECT_SHADER_PACK_101', 'SUSPECT_STREAM_BUDGET_FIFTHS', 'SUSPECT_COMPACT_TIGHT', 'SUSPECT_KEPT_MIPS_TIGHT', 'SUSPECT_UPLOAD_SPARES_TWO', 'SUSPECT_DSTORAGE_FEW_WORKERS', 'SUSPECT_DSTORAGE_IO_HINT']]].map(([key, keys]) => ({ key, set: Object.fromEntries(keys.map((k) => [k, '1'])) })),
     engine_online: q.has('new') ? { tag: 'v1.0.0', size: 51981190 } : null, engines: q.has('new') ? [] : q.has('v100') ? [engine('v1.0.0')] : [...(later ? [engine('v2.0.0', 'signed')] : []), engine('v1.2.0'), engine('v1.0.0')], chosen: q.has('new') ? '' : later ? 'v2.0.0' : q.has('v100') ? 'v1.0.0' : 'v1.2.0', prepared: true, nvidia_files: nvidiaFiles, mods, last_bad: q.has('bad') ? sessions[1] : null, stable: q.has('stable') ? 1765900000 : null, updates_configured: q.has('updates'), update_failed: null, cache: HOME_NOW + '\\suspect-cache' + (later ? '-2' : ''), backups: 'C:\\Users\\You\\Documents\\Suspect Backups',
-    quick_command: '"C:\\Users\\You\\Games\\Suspect-Launcher.exe" --play',
+    quick_command: '"C:\\Users\\You\\Games\\HYPED-Launcher.exe" --play',
   });
+  let hypedLevel = q.get('hyped') || 'off';
+  const hypedView = () => {
+    const native = q.has('engines') && active === 'native', level = native && hypedLevel === 'turbo' ? 'off' : hypedLevel;
+    const switches = ['HOST_OFFLOCK_PREP', 'SUBMIT_POST_OFFLOAD', 'ASYNC_METER', 'SHADOW_FAST_LOOKUP', 'COPY_MEMO', 'PLACED_BUFFER_FAST', 'BARRIERS_SORTED_RT', 'ASYNC_RESIDENT'].map((n) => `SUSPECT_${n}`);
+    const frames = native ? nativeValues.frame_generation || 'off' : rows.find((r) => r.id === 'graphics.fg_multiplier')?.value || 'off';
+    return { engine: native ? 'native' : 'classic', level, levels: native ? ['off', 'max'] : ['off', 'turbo', 'max'], changed: level === 'off' ? 0 : 8, touched: level !== 'off' && q.has('hypedtouched') ? 2 : 0, switches: native ? [] : switches, frames, running: q.has('running') };
+  };
   // ---- suspect.toml ----
   const rows = structuredClone(window.PREVIEW_OPTIONS || []);
   const set = (id, word) => {
@@ -242,6 +249,8 @@
       return { what: !how ? 'placed' : how === 'none' ? 'none' : 'refused', place: how === 'none' ? '' : 'given', why: how && how !== 'none' ? how : '', open };
     },
     mfg_state: () => ({ installed: mfg, other: !mfg && q.has('rich') ? 'C:\\...\\versions\\v2.0.0\\mfg\\winmm.dll' : null, use_here: { 20: 'needed', 30: 'needed', 40: 'extra' }[series] || 'no' }), mfg_install: () => ({ file: 'MFGUnlocker.dll', settings: [], settings_failed: '' }), mfg_remove: () => ({ file: 'MFGUnlocker.dll', settings: [['graphics.fg_backend', 'auto']], settings_failed: '' }),
+    // HYPED MODE (hyped.rs). ?hyped=turbo|max: it is on. ?hypedtouched: the player changed two of its options since.
+    hyped_look: () => hypedView(), hyped_set: ({ level }) => { if (!hypedView().levels.includes(level)) throw `settings_value:${level}`; hypedLevel = level; return hypedView(); },
     get_engines: engines, set_engine: ({ engine }) => { active = engine; return engines(); },
     // SUSPECT NATIVE's own options: a few of each page, as `native_settings.rs` answers them.
     native_options: () => nativeOptions(),

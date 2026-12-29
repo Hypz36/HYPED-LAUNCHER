@@ -1,10 +1,10 @@
 [package]
-name = "victory-suspect-launcher"
-version = "3.1.1"
+name = "hyped-launcher"
+version = "1.0.0"
 edition = "2021"
 license = "GPL-3.0-or-later"
-description = "Suspect launcher"
-authors = ["Suspect"]
+description = "HYPED LAUNCHER"
+authors = ["Hypz36", "Suspect (the launcher this one is made from)"]
 
 # Its own workspace: not part of the engine's.
 [workspace]
@@ -26,6 +26,8 @@ reqwest = { version = "0.12", default-features = false, features = ["rustls-tls"
 sha2 = "0.10"
 hex = "0.4"
 zip = { version = "2", default-features = false, features = ["deflate", "xz"] }
+# HYPED: what unpacks the ZIPs. zlib-rs (Zlib licence, pure Rust) is quicker than the default and is used wherever it is on.
+flate2 = { version = "1", default-features = false, features = ["zlib-rs"] }
 tokio = { version = "1", features = ["fs", "io-util", "time", "sync"] }
 # Update manifests are signed (Ed25519): the launcher only verifies.
 ed25519-dalek = { version = "2", default-features = false, features = ["std"] }

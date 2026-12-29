@@ -10,10 +10,10 @@ use std::path::{Path, PathBuf};
 /// What a shortcut (or Steam) gives this program: the same start as the window's Play.
 pub const ARG: &str = "--play";
 /// The names tried in turn: the second when the first is another file of the player's.
-const NAMES: [&str; 2] = ["Suspect.lnk", "Suspect Launcher.lnk"];
-/// The names it had before 3.0.0: one of ours made then is still found, and removed, by them.
-const NAMES_BEFORE: [&str; 2] = ["VIctory Suspect.lnk", "VIctory Suspect - NVIDIA Edition.lnk"];
-const DESCRIPTION: &str = "Suspect";
+const NAMES: [&str; 2] = ["HYPED LAUNCHER.lnk", "HYPED LAUNCHER (2).lnk"];
+/// Names a shortcut to this program may have from elsewhere: one that starts this very file is still found, and removed, by them.
+const NAMES_BEFORE: [&str; 2] = ["HYPED.lnk", "HYPED MODE.lnk"];
+const DESCRIPTION: &str = "HYPED LAUNCHER";
 
 /// The command a shortcut or Steam runs: the program quoted, then `--play`.
 pub fn command(exe: &Path) -> String {
@@ -172,19 +172,19 @@ mod tests {
     fn a_shortcut_starts_this_launcher_with_play_and_comes_and_goes_once() {
         let (_s, desktop, exe) = fixture("shortcut-round");
         assert_eq!(look(&desktop, &exe), None);
-        assert_eq!(make(&desktop, &exe).unwrap(), (true, "Suspect".to_string()));
+        assert_eq!(make(&desktop, &exe).unwrap(), (true, "HYPED LAUNCHER".to_string()));
         let link = read(&desktop.join(NAMES[0])).unwrap();
         assert!(same(&link.target, &exe), "{link:?}");
         assert_eq!((link.args.as_str(), link.folder.as_path()), (ARG, exe.parent().unwrap()));
-        assert_eq!(look(&desktop, &exe).as_deref(), Some("Suspect"));
-        assert_eq!(make(&desktop, &exe).unwrap(), (false, "Suspect".to_string()));
+        assert_eq!(look(&desktop, &exe).as_deref(), Some("HYPED LAUNCHER"));
+        assert_eq!(make(&desktop, &exe).unwrap(), (false, "HYPED LAUNCHER".to_string()));
         assert!(!desktop.join(NAMES[1]).exists(), "no second shortcut");
-        assert_eq!(remove(&desktop, &exe).unwrap().as_deref(), Some("Suspect"));
+        assert_eq!(remove(&desktop, &exe).unwrap().as_deref(), Some("HYPED LAUNCHER"));
         assert!(!desktop.join(NAMES[0]).exists());
         assert_eq!(remove(&desktop, &exe).unwrap(), None);
     }
 
-    /// The shortcut a launcher before 3.0.0 made has the name of then: it is still ours, no second one is made
+    /// A shortcut to this very file under one of the other names is ours too: no second one is made
     /// beside it, and the button takes it away.
     #[test]
     fn a_shortcut_with_the_name_of_before_is_still_ours() {
@@ -205,7 +205,7 @@ mod tests {
         let (_s, desktop, exe) = fixture("shortcut-retarget");
         let (to, other) = (exe.with_file_name(crate::home::LAUNCHER_NAMES[0]), exe.with_file_name("other.exe"));
         std::fs::write(&other, "y").unwrap();
-        // One of now, one a launcher before 3.0.0 made, and one of the player's own to another program.
+        // One of now, one under another of our names, and one of the player's own to another program.
         write(&desktop.join(NAMES[0]), &exe).unwrap();
         write(&desktop.join(NAMES_BEFORE[0]), &exe).unwrap();
         write(&desktop.join(NAMES[1]), &other).unwrap();
@@ -218,7 +218,7 @@ mod tests {
         }
         assert!(same(&read(&desktop.join(NAMES[1])).unwrap().target, &other));
         assert_eq!(std::fs::read(desktop.join(NAMES_BEFORE[1])).unwrap(), b"personal");
-        assert_eq!((look(&desktop, &to).as_deref(), look(&desktop, &exe)), (Some("Suspect"), None));
+        assert_eq!((look(&desktop, &to).as_deref(), look(&desktop, &exe)), (Some("HYPED LAUNCHER"), None));
         assert_eq!(retarget(&desktop, &exe, &to), 0, "once");
     }
 
@@ -226,8 +226,8 @@ mod tests {
     fn a_file_of_the_player_is_never_written_over_nor_removed() {
         let (_s, desktop, exe) = fixture("shortcut-taken");
         std::fs::write(desktop.join(NAMES[0]), "personal").unwrap();
-        assert_eq!(make(&desktop, &exe).unwrap(), (true, "Suspect Launcher".to_string()));
-        assert_eq!(remove(&desktop, &exe).unwrap().as_deref(), Some("Suspect Launcher"));
+        assert_eq!(make(&desktop, &exe).unwrap(), (true, "HYPED LAUNCHER (2)".to_string()));
+        assert_eq!(remove(&desktop, &exe).unwrap().as_deref(), Some("HYPED LAUNCHER (2)"));
         assert_eq!(std::fs::read(desktop.join(NAMES[0])).unwrap(), b"personal");
         // A shortcut to another program with --play is not ours either.
         let other = exe.with_file_name("other.exe");
@@ -240,4 +240,12 @@ mod tests {
         assert_eq!(make(&desktop.join("missing"), &exe).unwrap_err(), "no_desktop");
         assert!(!desktop.join("missing").exists());
     }
+}
+
+#[test]
+fn no_two_names_are_the_same_file_to_windows() {
+    let mut all: Vec<String> = NAMES.iter().chain(&NAMES_BEFORE).map(|n| n.to_lowercase()).collect();
+    all.sort();
+    all.dedup();
+    assert_eq!(all.len(), NAMES.len() + NAMES_BEFORE.len());
 }

@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Suspect",
-  "version": "3.1.1",
-  "identifier": "com.suspect.victory.launcher",
+  "productName": "HYPED LAUNCHER",
+  "version": "1.0.0",
+  "identifier": "com.hypz36.hyped.launcher",
   "build": {
     "frontendDist": "../ui"
   },
@@ -10,7 +10,7 @@
     "withGlobalTauri": true,
     "windows": [
       {
-        "title": "Suspect",
+        "title": "HYPED LAUNCHER",
         "width": 1585,
         "height": 992,
         "minWidth": 980,
@@ -31,7 +31,7 @@
   "bundle": {
     "active": false,
     "icon": ["icons/icon.ico"],
-    "publisher": "Suspect",
-    "copyright": "Suspect. GPL-3.0-or-later; credits in NOTICE.md"
+    "publisher": "Hypz36",
+    "copyright": "HYPED LAUNCHER, a modified version of Suspect. GPL-3.0-or-later; credits in NOTICE.md"
   }
 }

@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The words of Suspect Boost in every language of the window. English and Spanish are maintained; the rest are
-// machine-assisted, as in locales.js. One line for each text, in this order.
+// The words of HYPED Boost in every language of the window. English and Spanish are maintained; the rest are
+// machine-assisted, as in lang/. One line for each text, in this order.
 (() => {
   'use strict';
   const LANGS = ['en', 'es', 'fr', 'pt', 'ru', 'de', 'ro', 'ar', 'it', 'tr', 'pl', 'zh', 'ja'];
   const WORDS = {
-    nav_boost: ['Suspect Boost', 'Suspect Boost', 'Suspect Boost', 'Suspect Boost', 'Suspect Boost', 'Suspect Boost', 'Suspect Boost', 'Suspect Boost', 'Suspect Boost', 'Suspect Boost', 'Suspect Boost', 'Suspect Boost', 'Suspect Boost'],
+    nav_boost: ['HYPED Boost', 'HYPED Boost', 'HYPED Boost', 'HYPED Boost', 'HYPED Boost', 'HYPED Boost', 'HYPED Boost', 'HYPED Boost', 'HYPED Boost', 'HYPED Boost', 'HYPED Boost', 'HYPED Boost', 'HYPED Boost'],
     boost_sub: ['Frees memory before the game.', 'Libera memoria antes del juego.', 'Libère de la mémoire avant le jeu.', 'Libera memória antes do jogo.', 'Освобождает память перед игрой.', 'Gibt vor dem Spiel Speicher frei.', 'Eliberează memorie înainte de joc.', 'يحرر الذاكرة قبل اللعبة.', 'Libera memoria prima del gioco.', 'Oyundan önce bellek boşaltır.', 'Zwalnia pamięć przed grą.', '在游戏前释放内存。', 'ゲームの前にメモリを解放します。'],
     stage_boost: ['Freeing memory', 'Liberando memoria', 'Libération de la mémoire', 'Liberando memória', 'Освобождение памяти', 'Speicher wird freigegeben', 'Se eliberează memoria', 'جارٍ تحرير الذاكرة', 'Liberazione della memoria', 'Bellek boşaltılıyor', 'Zwalnianie pamięci', '正在释放内存', 'メモリを解放しています'],
     bo_ram: ['RAM', 'RAM', 'RAM', 'RAM', 'ОЗУ', 'RAM', 'RAM', 'الذاكرة RAM', 'RAM', 'RAM', 'RAM', '内存', 'RAM'],

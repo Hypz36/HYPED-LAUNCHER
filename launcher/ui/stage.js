@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The stage of the window: its scale, the scene of the S behind the glass, the light that follows the pointer, the
+// The stage of the window: its scale, the scene of the H behind the glass, the light that follows the pointer, the
 // glass lists that stand for <select>, the tips, the opening, the way into the game and the ways of resting.
 // Presentation only: nothing here asks the program for anything, and nothing shown here is made up; what moves with
 // the engine moves by the engine's own messages, which app.js hands over (SuspectStage.engine).
@@ -111,7 +111,7 @@
     addEventListener('pointerdown', skip, true);
     addEventListener('keydown', skip, true);
     addEventListener('wheel', skip, { capture: true, passive: true });
-    // The glass comes in, piece by piece, as the S reaches its place (the design's step 8, at 1500 ms); all of it
+    // The glass comes in, piece by piece, as the H reaches its place (the design's step 8, at 1500 ms); all of it
     // answers when the sequence is over, or skipped.
     const glass = setTimeout(() => root.classList.add('is-intro-out'), 1500);
     scene.intro().then(() => { clearTimeout(glass); root.classList.add('is-intro-out'); end(); });
@@ -456,7 +456,7 @@
       if (p.state === 'compiling' || p.state === 'compiled') return;
       if (p.state === 'preparing') {
         if (start && page === 'play') launch(true);
-        // The S opens as far as the engine has measured, and no further.
+        // The H opens as far as the engine has measured, and no further.
         if (way && p.percent != null) way.setProgress(p.parts > 0 ? (Math.max(1, p.part) - 1 + p.percent / 100) / p.parts : p.percent / 100);
         return;
       }
@@ -466,7 +466,7 @@
         const frozen = () => {
           passing = launching = false;
           root.classList.remove('is-launch', 'is-gone');
-          // The S is back in its place, in one still frame, before everything stops.
+          // The H is back in its place, in one still frame, before everything stops.
           if (scene) { scene.setPose(poseOf(place), { duration: 0 }); scene.pause(); scene.resume(); scene.render(); }
           game = true;
           rest();
@@ -480,7 +480,7 @@
       game = passing = false;
       root.classList.remove('is-gone');
       launch(false);
-      // The way in was cut short in the dark: the S comes back to its place.
+      // The way in was cut short in the dark: the H comes back to its place.
       if (cut) scene?.setPose(poseOf(place), { duration: 420 });
       rest();
     },

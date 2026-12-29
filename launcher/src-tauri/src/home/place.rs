@@ -132,7 +132,7 @@ fn within(path: &Path, dir: &Path) -> bool {
 /// A launcher of ours among the running programs (`name` in lower case): one with this program's own name, or with
 /// both words in it, as the file of 3.0.0, the one before and a browser's `VIctory-Suspect-Launcher (1).exe` have.
 pub fn is_launcher_name(name: &str, own: &str) -> bool {
-    name == own || name.contains("suspect") && name.contains("launcher")
+    name == own || name == "hyped.exe" || (name.contains("suspect") || name.contains("hyped")) && name.contains("launcher")
 }
 
 /// A game of ours, of either engine, or a helper of Native's.

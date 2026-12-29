@@ -8,7 +8,7 @@
 use std::collections::BTreeSet;
 
 const CAPABILITY: &str = include_str!("../capabilities/default.json");
-const SCRIPTS: [(&str, &str); 9] = [("app.js", include_str!("../../ui/app.js")), ("settings.js", include_str!("../../ui/settings.js")), ("picture.js", include_str!("../../ui/picture.js")), ("share.js", include_str!("../../ui/share.js")), ("import.js", include_str!("../../ui/import.js")), ("tools.js", include_str!("../../ui/tools.js")), ("boost.js", include_str!("../../ui/boost.js")), ("native-settings.js", include_str!("../../ui/native-settings.js")), ("prepare.js", include_str!("../../ui/prepare.js"))];
+const SCRIPTS: [(&str, &str); 10] = [("hyped.js", include_str!("../../ui/hyped.js")), ("app.js", include_str!("../../ui/app.js")), ("settings.js", include_str!("../../ui/settings.js")), ("picture.js", include_str!("../../ui/picture.js")), ("share.js", include_str!("../../ui/share.js")), ("import.js", include_str!("../../ui/import.js")), ("tools.js", include_str!("../../ui/tools.js")), ("boost.js", include_str!("../../ui/boost.js")), ("native-settings.js", include_str!("../../ui/native-settings.js")), ("prepare.js", include_str!("../../ui/prepare.js"))];
 const INDEX_HTML: &str = include_str!("../../ui/index.html");
 
 /// What the script may call and the permission each one needs. Any `T.<ns>.<fn>` not listed fails
@@ -152,7 +152,7 @@ fn every_command_is_asked_for_and_answered() {
     }
     assert!(unknown.is_empty(), "no such command: {unknown:#?}");
     // These are chosen by a value and called by it.
-    let by_value = ["engine_download", "engine_install", "engine_update", "launcher_update", "large_pages_state", "pagefile_state", "pc_notices", "shortcut_make", "shortcut_remove"];
+    let by_value = ["engine_download", "engine_install", "engine_update", "large_pages_state", "pagefile_state", "pc_notices", "shortcut_make", "shortcut_remove"];
     let named: BTreeSet<&str> = by_value.into_iter().filter(|c| SCRIPTS.iter().any(|(_, src)| src.contains(&format!("'{c}'")))).collect();
     let left: Vec<&&str> = commands.iter().filter(|c| !asked.contains(**c) && !named.contains(**c)).collect();
     assert!(left.is_empty(), "nothing in the window asks for: {left:#?}");
@@ -174,7 +174,7 @@ fn every_option_is_on_a_page_of_the_window() {
         Err(e) => {
             // Without Node: at least every group of the tables has a page, and every option a Spanish name.
             eprintln!("node: {e}; only the names are checked");
-            let (pages, words) = (SCRIPTS[1].1, include_str!("../../ui/options.js"));
+            let (pages, words) = (SCRIPTS[2].1, include_str!("../../ui/options.js"));
             for r in &rows {
                 assert!(pages.contains(&format!("{}: '", r.group)) && words.contains(&format!("'{}': [", r.id)), "{}", r.id);
             }

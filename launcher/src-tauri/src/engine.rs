@@ -1810,14 +1810,18 @@ mod tests {
         assert!(given_to("SUSPECT_SOMETHING_ELSE", "1.0.0"));
     }
 
-    /// Later than every release and beta before it, its own beta included.
+    /// HYPED LAUNCHER's own number, and the version of Suspect's launcher it counts as for the engines: that of the engine it brings, at least.
     #[test]
     fn the_shown_version_is_the_packages() {
         let package: serde_json::Value = serde_json::from_str(include_str!("../tauri.conf.json")).unwrap();
         assert_eq!(package["version"].as_str(), Some(crate::VERSION));
         assert_eq!(crate::LABEL, format!("v{}", crate::VERSION));
+        for own in [crate::update::own_engine(), crate::update::own_native()] {
+            let release = own.unwrap();
+            assert!(version_key(crate::SUSPECT_BASE) >= version_key(&release.version) && version_key(crate::SUSPECT_BASE) >= version_key(&release.min_launcher));
+        }
         for earlier in ["1.1.0", "1.2.0", "1.2.1-beta.2.1", "1.2.1", "1.2.0-beta", "1.2.0-beta.9", "1.2.0-beta.9.1", "2.0.0-beta", "2.0.0", "2.0.1"] {
-            assert!(version_key(crate::VERSION) > version_key(earlier));
+            assert!(version_key(crate::SUSPECT_BASE) > version_key(earlier));
         }
     }
 

@@ -176,7 +176,7 @@ fn icons(window: tauri::Result<windows::Win32::Foundation::HWND>, scale: f64) {
 #[cfg(windows)]
 fn show_logo(app: &AppHandle) -> bool {
     WebviewWindowBuilder::new(app, INTRO, tauri::WebviewUrl::App("vs-intro.html".into()))
-        .title("SUSPECT")
+        .title("HYPED LAUNCHER")
         .inner_size(136.0, 96.0)
         .center()
         .resizable(false)
@@ -190,7 +190,7 @@ fn show_logo(app: &AppHandle) -> bool {
         .no_redirection_bitmap(true)
         // The frameless intro signals completion without any IPC permissions.
         .on_document_title_changed(|_, title| {
-            if title == "SUSPECT-ready" {
+            if title == "HYPED-ready" {
                 INTRO_FINISHED.notify_one();
             }
         })

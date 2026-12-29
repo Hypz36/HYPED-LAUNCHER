@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The crystal S of Suspect behind the launcher's glass. One WebGL canvas holds the whole scene: the S (the geometry
-// and the shaders of the website's cover), the beam through its seam, the dust, the blue haze and the flash. No
+// The crystal H of HYPED LAUNCHER behind its glass. One WebGL canvas holds the whole scene: the H (its own geometry,
+// under the glass shaders of Suspect's crystal, which this file is a modified version of), the beam through its seam, the dust, the blue haze and the flash. No
 // library, no module, no worker, nothing evaluated: a classic script that leaves `window.SuspectCrystal`.
 //
 //   const crystal = SuspectCrystal.mount(element, { pose: 'home', engine: 'native', quality: 'full' });
-//   await crystal.intro();                           // black, dust, the flash, the S; crystal.skip() ends it at once
+//   await crystal.intro();                           // black, dust, the flash, the H; crystal.skip() ends it at once
 //   crystal.setPose('panel', { duration: 700 });     // or { x, y, scale, depth, yaw, pitch, sway }, whichever of them
 //   crystal.setEngine('classic');
-//   const start = crystal.play();                    // the S opens as the game gets ready
+//   const start = crystal.play();                    // the H opens as the game gets ready
 //   start.setProgress(0.4); start.complete();        // or start.fail(); `start.done` says how it ended
 //   crystal.pause(); crystal.resume();               // nothing is drawn in between
 //   crystal.setQuality('light');                     // 'full' | 'light' (one still frame) | 'off'
@@ -15,7 +15,7 @@
 //   crystal.destroy();
 //
 // A pose is given in the pixels of the stage (1585x992, fitted inside the element and centred): `x` and `y` are the
-// centre of the S's box, `scale` is the height of the S over the height of the stage, `depth` (0..1) takes it back
+// centre of the H's box, `scale` is the height of the H over the height of the stage, `depth` (0..1) takes it back
 // into the haze, `yaw` and `pitch` are its resting angles and `sway` how much of the cover's turning, by itself and
 // after the pointer, it keeps (1: all of it). Everything moves on critically damped springs towards what was last
 // asked, so a change half way is answered in the same frame.
@@ -23,11 +23,11 @@
   'use strict';
   const HERE = document.currentScript ? document.currentScript.src : location.href;
   const STAGE = [1585, 992];
-  // The S at rest (yaw -.14, pitch -.055) in the square it is drawn in: its height, and its box's centre from the seam.
-  const BOX_H = .8464, BOX_X = -.001, BOX_Y = -.0345;
+  // The H at rest in the square it is drawn in: its height, and its box's centre from the seam.
+  const BOX_H = .8464, BOX_X = 0, BOX_Y = 0;
   const POSES = {
-    home: { x: 527.5, y: 481.5, scale: .87, depth: 0, yaw: -.12, pitch: -.045, sway: .5 },     // the S fills x 146..909, y 50..913
-    panel: { x: 410, y: 484, scale: .84, depth: .55, yaw: -.12, pitch: -.045, sway: .35 },    // to the left and back, half under the wide panel
+    home: { x: 527.5, y: 496, scale: .79, depth: 0, yaw: -.12, pitch: -.045, sway: .5 },     // as high as the stage lets it
+    panel: { x: 410, y: 500, scale: .79, depth: .55, yaw: -.12, pitch: -.045, sway: .35 },    // to the left and back, half under the wide panel
     center: { x: 791.9, y: 475.8, scale: .5, depth: 0, yaw: -.12, pitch: -.045, sway: .5 },    // the seam in the middle of the stage
     cover: { x: 791.9, y: 426.5, scale: .4909, depth: 0, yaw: -.14, pitch: -.055, sway: 1 }   // the website's cover, to the number
   };
@@ -48,83 +48,113 @@
     1.12, X, 0, 7
   ];
   const INTRO_END = 1.85;
+  // With nobody at the window for this long (ms) the scene comes to rest, and no more frames are drawn until somebody is.
+  const LEFT_ALONE = 20000;
 
   const clamp = x => Math.max(0, Math.min(1, x));
   const smooth = (x, min, max) => (x = clamp((x - min) / (max - min)), x * x * (3 - 2 * x));
 
-  /** The two ribbons of the S: positions and normals, and the triangles of both faces. */
+  /**
+   * The H: two halves of polished glass, cut along the line the beam runs on. Positions and normals, and the triangles
+   * of both faces; the upper half first, then the lower one, which is the same turned half round. A half is five plates
+   * that share their edges (a leg over the bar, the leg beside it, half of the bar, and the other leg). How thick the
+   * glass is goes by the distance to the outline of the half, so the plates are one surface and only the rim is round.
+   */
   function sculpture() {
-    const strokes = [
-      [
-        [450,683,270,615,208,486,231,388,283,179,495,96,745,99,915,98,1058,162,1056,203],
-        [847,564,743,513,553,486,568,431,576,386,688,355,815,366,916,371,972,399,996,351]
-      ],[
-        [877,582,954,605,1083,711,1062,817,1035,950,840,1078,575,1099,381,1126,158,1061,176,1010],
-        [475,705,605,752,720,774,706,819,700,860,589,875,468,861,383,852,333,833,286,812]
-      ]
-    ];
-    const cubic = (s, u, n) => {
-      const i = Math.min(2, Math.floor(u * 3)), t = u * 3 - i, h = 1 - t, k = i * 6 + n;
-      return h * h * h * s[k] + 3 * h * h * t * s[k + 2] + 3 * h * t * t * s[k + 4] + t * t * t * s[k + 6];
+    // In units of the scene (570 to the original drawing's): the slope of the cut, the outside and the inside of the legs,
+    // their top, half of the bar and half of the gap.
+    const M = 121 / 399.5, W = .775, V = .335, T = .9, B = .205, G = .0085, UNIT = 570, LEAN = .055;
+    const top = x => T + LEAN * (x < 0 ? x + W : x - V), cut = x => M * x + G, bar = x => M * x + B;
+    const outline = [[-W, cut(-W)], [W, cut(W)], [W, top(W)], [V, top(V)], [V, bar(V)], [-V, bar(-V)], [-V, top(-V)], [-W, top(-W)]];
+    const sides = outline.map(([x, y], i) => {
+      const [X, Y] = outline[(i + 1) % outline.length], dx = X - x, dy = Y - y;
+      return [x, y, dx, dy, 1 / (dx * dx + dy * dy)];
+    });
+    /**
+     * From a point of the half to its outline, in the drawing's own units; 0 outside of it. Where two sides are about as
+     * near, something softer than the nearest: a sharp fold between them would run across the triangles as a saw.
+     */
+    const rim = (x, y) => {
+      if (x <= -W || x >= W || y <= cut(x) || y >= (x > -V && x < V ? bar(x) : top(x))) return 0;
+      let sum = 0;
+      for (let i = 0; i < 8; i++) {
+        const s = sides[i], px = x - s[0], py = y - s[1], k = clamp((px * s[2] + py * s[3]) * s[4]);
+        const ex = px - k * s[2], ey = py - k * s[3], d = ex * ex + ey * ey;
+        if (d < 1e-12) return 0;
+        sum += 1 / (d * d);
+      }
+      return UNIT / Math.sqrt(Math.sqrt(sum));
     };
-    const resolutionU = 176, resolutionV = 56, row = resolutionV + 1;
-    const pos = [], index = [], pi = Math.PI;
-    const ease = x => .5 - .5 * Math.cos(pi * x);
-    for (const [outer, inner] of strokes) {
-      for (const sign of [1, -1]) {
-        const first = pos.length / 3;
-        for (let i = 0; i <= resolutionU; i++) {
-          const u = ease(i / resolutionU);
-          const ax = cubic(outer, u, 0), ay = cubic(outer, u, 1), bx = cubic(inner, u, 0), by = cubic(inner, u, 1);
-          const beam = Math.hypot(ax - bx, ay - by);
-          for (let j = 0; j <= resolutionV; j++) {
-            const v = ease(j / resolutionV);
-            const x = ax + (bx - ax) * v, y = ay + (by - ay) * v;
-            const d = 1120 * u * (1 - u), e = beam * v * (1 - v);
-            const r = d * e / Math.sqrt(d * d + e * e + .0001);
-            // Rounded rim, a recessed facet and a gently cambered polished face.
-            const lip = 1 - Math.exp(-r * .127);
-            const bead = Math.exp(-((r - 12) * (r - 12)) / 24);
-            const cap = Math.sqrt(Math.max(0, lip)) * (48 + 5 * bead + 11 * Math.sin(pi * v) + 3 * Math.sin(5 * u + v * 2));
-            const twist = 11 * Math.sin(7 * u + v * 1.6) + 4 * Math.cos(8 * v - 4 * u);
-            pos.push((x - 623) / 570, (602 - y) / 570, (sign * cap + twist) / 570);
-            if (i && j) {
-              const k = first + i * row + j;
-              if (sign === 1) index.push(k - row - 1, k - row, k - 1, k - 1, k - row, k);
-              else index.push(k - row - 1, k - 1, k - row, k - 1, k, k - row);
+    // A round rim with a bright bead along it, then a face that swells a little towards its middle.
+    const cap = (x, y) => {
+      const r = rim(x, y), bead = r - 12;
+      return Math.sqrt(1 - Math.exp(-r * .127)) * (46 + 6 * Math.exp(-bead * bead / 24) + 15 * (1 - Math.exp(-r / 46)) + 3 * Math.sin(3 * x + y * 2));
+    };
+    // The glass is not quite flat: what it reflects bends along it.
+    const twist = (x, y) => 11 * Math.sin(3.3 * x - y * 1.7) + 5 * Math.cos(2.6 * y - 1.9 * x);
+
+    const plates = [
+      // [from x, to x, lower edge, upper edge, steps across, steps up]
+      [-W, -V, bar, top, 44, 34], [-W, -V, cut, bar, 44, 30], [-V, V, cut, bar, 60, 30], [V, W, cut, bar, 44, 30], [V, W, bar, top, 44, 34]
+    ];
+    const ease = n => Float64Array.from({ length: n + 1 }, (_, i) => .5 - .5 * Math.cos(Math.PI * i / n));
+    let points = 0, corners = 0;
+    for (const p of plates) { points += (p[4] + 1) * (p[5] + 1); corners += p[4] * p[5] * 6; }
+    const data = new Float32Array(points * 4 * 6), index = new Uint16Array(corners * 4), E = 1 / UNIT;
+    let at = 0, next = 0;
+    for (const [x0, x1, low, high, across, up] of plates) {
+      const us = ease(across), vs = ease(up), row = up + 1;
+      for (let i = 0; i <= across; i++) {
+        const x = x0 + (x1 - x0) * us[i];
+        for (let j = 0; j <= up; j++) {
+          const y = low(x) + (high(x) - low(x)) * vs[j], h = cap(x, y);
+          const hx = (cap(x + E, y) - cap(x - E, y)) / 2, hy = (cap(x, y + E) - cap(x, y - E)) / 2;
+          for (let half = 0; half < 2; half++) {
+            const way = half ? -1 : 1, X = way * x, Y = way * y, w = twist(X, Y);
+            const wx = (twist(X + E, Y) - w), wy = (twist(X, Y + E) - w);
+            for (let face = 0; face < 2; face++) {
+              const side = face ? -1 : 1, k = (half * 2 * points + face * points + at) * 6;
+              const nx = -(side * way * hx + wx) * side, ny = -(side * way * hy + wy) * side, l = Math.hypot(nx, ny, 1);
+              data[k] = X; data[k + 1] = Y - .074; data[k + 2] = (side * h + w) / UNIT;
+              data[k + 3] = nx / l; data[k + 4] = ny / l; data[k + 5] = side / l;
             }
           }
+          if (i && j) {
+            for (let half = 0; half < 2; half++) for (let face = 0; face < 2; face++) {
+              const k = half * 2 * points + face * points + at, n = half * 2 * corners + face * corners + next;
+              const a = k - row - 1, b = k - row, c = k - 1;
+              index[n] = a; index[n + 1] = face ? c : b; index[n + 2] = face ? b : c;
+              index[n + 3] = c; index[n + 4] = face ? k : b; index[n + 5] = face ? b : k;
+            }
+            next += 6;
+          }
+          at++;
         }
       }
     }
-    const data = new Float32Array(pos.length * 2);
-    for (let i = 0; i < pos.length; i += 3) {
-      const u = Math.floor((i / 3) / row) % (resolutionU + 1), v = (i / 3) % row;
-      const p = u === 0 ? i : i - row * 3, q = u === resolutionU ? i : i + row * 3;
-      const a = v === 0 ? i : i - 3, b = v === resolutionV ? i : i + 3;
-      const dx = pos[q] - pos[p], dy = pos[q + 1] - pos[p + 1], dz = pos[q + 2] - pos[p + 2];
-      const ex = pos[b] - pos[a], ey = pos[b + 1] - pos[a + 1], ez = pos[b + 2] - pos[a + 2];
-      const x = dy * ez - dz * ey, y = dz * ex - dx * ez, z = dx * ey - dy * ex;
-      const l = Math.hypot(x, y, z) || 1;
-      data.set([pos[i], pos[i + 1], pos[i + 2], x / l, y / l, z / l], 2 * i);
-    }
-    return [data, new Uint16Array(index)];
+    return [data, index];
   }
 
-  /** The dust: the same 3600 motes as the cover, then both ends of the ones that stretch when the S opens. */
+  /** The dust: the same 3600 motes as the cover, then both ends of the ones that stretch when the H opens. */
   function dust() {
     let seed = 127;
     const random = () => (seed = (1664525 * seed + 1013904223) >>> 0, seed / 4294967296);
     const randn = () => random() + random() + random() - 1.5;
-    const points = [], lines = [];
-    for (let i = 0; i < 3600; i++) {
+    const MOTES = 3600, field = new Float32Array(MOTES * 7 * 3);
+    let ends = MOTES * 7;
+    for (let i = 0; i < MOTES; i++) {
       const x = randn() * .53, stream = i % 3 === 0;
       const y = stream ? randn() * .037 - .105 * Math.sin(x * 5) : randn() * (.56 - .24 * Math.abs(x));
-      const z = randn() * .79, ratio = random(), a = random() * 6.28, b = random();
-      points.push(x, y, z, ratio, a, b, 0);
-      if (Math.fround(ratio) > Math.fround(.6)) lines.push(x, y, z, ratio, a, b, 0, x, y, z, ratio, a, b, 1);
+      const z = randn() * .79, ratio = random(), a = random() * 6.28, b = random(), k = i * 7;
+      field[k] = x; field[k + 1] = y; field[k + 2] = z; field[k + 3] = ratio; field[k + 4] = a; field[k + 5] = b;
+      if (field[k + 3] > Math.fround(.6)) {
+        field.copyWithin(ends, k, k + 7);
+        field.copyWithin(ends + 7, k, k + 7);
+        field[ends + 13] = 1;
+        ends += 14;
+      }
     }
-    return [new Float32Array(points.concat(lines)), 3600, lines.length / 7];
+    return [field.subarray(0, ends), MOTES, ends / 7 - MOTES];
   }
 
   const S_VERTEX = `
@@ -158,10 +188,10 @@
     uniform sampler2D lake;
     uniform float t;
     uniform vec3 tone; // Opacity; 0 for Native, 1 for Classic; how strong the beam is.
-    uniform vec2 lamps; // How far the two lamps go after the S as it turns.
+    uniform vec2 lamps; // How far the two lamps go after the H as it turns.
     varying vec3 P,N;
     // A light thinner than a pixel, where the glass bends fast, is drawn a pixel wide and as much fainter: left as it
-    // is, the pixels that miss it cut the edge of the S into dots.
+    // is, the pixels that miss it cut the edge of the H into dots.
     #ifdef GL_OES_standard_derivatives
     float step1(float a) { return min(fwidth(a),.5); }
     #else
@@ -215,7 +245,7 @@
       gl_FragColor=vec4(c*tone.x,1.);
     }
   `;
-  // Everything of the cover that was not the S, screened over it: the haze (a CSS gradient there), the glows of the
+  // Everything of the cover that was not the H, screened over it: the haze (a CSS gradient there), the glows of the
   // beam (a 2D canvas there, added up and then screened) and the flash.
   const BACK_VERTEX = `
     attribute vec2 position;
@@ -384,7 +414,7 @@
     }
     function build() {
       made = [];
-      gl.getExtension('OES_standard_derivatives'); // Without it the S is drawn all the same, with a rougher edge.
+      gl.getExtension('OES_standard_derivatives'); // Without it the H is drawn all the same, with a rougher edge.
       s = program(S_VERTEX, S_FRAGMENT, ['position', 'normal'], ['rotation', 'gate', 'view', 'lens', 'lake', 't', 'tone', 'lamps']);
       back = program(BACK_VERTEX, BACK_FRAGMENT, ['position'], ['seam', 'beam', 'haze', 'extra']);
       motes = program(DUST_VERTEX, DUST_FRAGMENT, ['mote', 'more'], ['place', 'motion', 'turn', 'look']);
@@ -434,7 +464,7 @@
         gl.uniform1f(s.lens, f.perspective);
         gl.uniform1f(s.t, f.seconds);
         gl.uniform3f(s.tone, f.show, f.engine, f.beam);
-        // What a face that looks at us reflects moves twice as far as the S turns: left where they are, the lamps would fill
+        // What a face that looks at us reflects moves twice as far as the H turns: left where they are, the lamps would fill
         // it and turn the whole S to silver. They go after it, most of the way; a wide turn (the opening's) leaves them behind.
         const x = 2 * r[8] * r[6], y = 2 * r[8] * r[7], z = 2 * r[8] * r[8] - 1, after = d => Math.max(-.25, Math.min(.25, .8 * d));
         gl.uniform2f(s.lamps, after(.64 * x + .64 * y + .38 * z - .367), after(.67 * x - .52 * y - .52 * z + .585));
@@ -492,7 +522,7 @@
     image.src = new URL('crystal/env.webp', HERE).href;
   }));
 
-  /** A state at rest: the scene whole, the S closed. */
+  /** A state at rest: the scene whole, the H closed. */
   function rest(v, pose) {
     v.fill(0);
     FIELDS.forEach((name, i) => { v[i] = pose[name]; });
@@ -516,8 +546,8 @@
   /**
    * One picture, away from the screen: a 2D canvas of `width` by `height` pixels. `pose` as in setPose (in a `stage`
    * of [w, h] pixels, the launcher's by default), `time` the scene's clock in seconds (2.2 by default), `yaw` and
-   * `pitch` the S's angles as drawn (otherwise the pose's with the cover's sway at `time`), `flat` without
-   * perspective, `transparent` the S alone on nothing, `engine`, `particles: false`, `beam: false`, and `samples`
+   * `pitch` the H's angles as drawn (otherwise the pose's with the cover's sway at `time`), `flat` without
+   * perspective, `transparent` the H alone on nothing, `engine`, `particles: false`, `beam: false`, and `samples`
    * (1, 2 or 4) to draw that many times larger and bring it down.
    */
   async function still(options = {}) {
@@ -557,12 +587,12 @@
   /**
    * The scene inside `host` (an element of its own, positioned, behind the interface). Options: `pose` ('home'),
    * `engine` ('native'), `quality` ('full'), `reducedMotion` (the system's setting), `particles` (true), `stage`
-   * ([1585, 992]), `maxDpr` (2) and `maxPixels` (2560x1440) for the canvas, and `manual: true` for tests, where
+   * ([1585, 992]), `maxDpr` (2) and `maxPixels` (2048x1282) for the canvas, and `manual: true` for tests, where
    * nothing is drawn or timed until `render(seconds)` is called.
    */
   function mount(host, options = {}) {
     const stage = options.stage || STAGE, manual = !!options.manual;
-    const maxDpr = options.maxDpr || 2, maxPixels = options.maxPixels || 2560 * 1440;
+    const maxDpr = options.maxDpr || 2, maxPixels = options.maxPixels || 2048 * 1282;
     const root = document.createElement('div'), canvas = document.createElement('canvas');
     root.style.cssText = 'position:absolute;inset:0;overflow:hidden;pointer-events:none;background:#020307 center/cover no-repeat';
     canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block';
@@ -579,6 +609,8 @@
     const beamRest = options.beam ?? 1;
     let paused = false, lost = false, dead = false, focused = document.hasFocus();
     let raf = 0, timer = 0, last = 0, seconds = 0, frames = 0;
+    // When somebody last did something, and how fast the swaying goes: it slows down to a stop, and starts again as softly.
+    let touched = performance.now(), pace = 1;
     let unit = 1, left = 0, top = 0;
     let phase = '', clock = 0, step = 0, claimed = false, leaving = false, failing = false;
     let introDone = null, playDone = null, guard = 0;
@@ -612,7 +644,7 @@
       if (!animated()) return;
       omega[PULSE] = 9; goal[PULSE] = 0; vel[PULSE] = 9 * Math.E * peak;
     }
-    /** The scene whole again: the S closed and lit. */
+    /** The scene whole again: the H closed and lit. */
     function whole(speed, full) {
       aim(OPEN, 0, speed); aim(SHOW, 1, speed); aim(BEAM, full ? 1 : beamRest, speed); aim(DUST, 1, speed); aim(FOG, 1, speed);
       aim(BIRTH, 0, speed); aim(SPIN, 0, speed); aim(ZOOM, 1, speed);
@@ -660,7 +692,12 @@
         }
         if (clock >= INTRO_END) endIntro(7);
       }
-      if (animated()) seconds += dt;
+      if (animated()) {
+        const alone = !manual && !phase && performance.now() - touched > LEFT_ALONE;
+        pace += ((alone ? 0 : 1) - pace) * (1 - Math.exp(-dt * 2.5));
+        if (alone && pace < .02) pace = 0;
+        seconds += dt * (manual ? 1 : pace);
+      }
       let moving = phase === 'intro';
       for (let i = 0; i < COUNT; i++) {
         const d = cur[i] - goal[i], v = vel[i];
@@ -693,11 +730,17 @@
       // Travelling: every frame, or thirty a second behind another window. Only swaying: thirty a second, and still behind
       // another window. Nothing to see (the dark after the way in) or nothing that moves: no frame until asked.
       if (moving && focused) raf = requestAnimationFrame(tick);
-      else if (moving || (focused && animated() && cur[OPEN] < 1)) timer = setTimeout(wake, 30);
+      else if (moving || (focused && animated() && cur[OPEN] < 1 && pace > 0)) timer = setTimeout(again, 30);
       else last = 0;
+    }
+    /** The next frame of a scene that goes on by itself. */
+    function again() {
+      timer = 0;
+      if (!raf && alive()) raf = requestAnimationFrame(tick);
     }
     /** Something changed: a frame as soon as the screen takes one. */
     function wake() {
+      touched = performance.now();
       if (timer) { clearTimeout(timer); timer = 0; }
       if (!raf && !manual && alive()) raf = requestAnimationFrame(tick);
     }
@@ -734,6 +777,7 @@
       omega[MX] = omega[MY] = 5;
       wake();
     };
+    const onKey = () => { if (animated() && !paused) wake(); };
     const onFocus = e => { focused = e.type === 'focus'; wake(); };
     const onVisible = () => { if (document.hidden) stop(); else wake(); };
     const onLost = e => { e.preventDefault(); lost = true; stop(); plate(true); };
@@ -748,6 +792,7 @@
     watcher.observe(root);
     addEventListener('resize', fit);
     addEventListener('pointermove', onPointer, { passive: true });
+    addEventListener('keydown', onKey, { passive: true });
     addEventListener('focus', onFocus);
     addEventListener('blur', onFocus);
     document.addEventListener('visibilitychange', onVisible);
@@ -760,7 +805,7 @@
 
     return {
       canvas,
-      /** Where the S rests: a name ('home', 'panel', 'center', 'cover') or numbers. `duration` in milliseconds (900); 0 jumps. */
+      /** Where the H rests: a name ('home', 'panel', 'center', 'cover') or numbers. `duration` in milliseconds (900); 0 jumps. */
       setPose(pose, timing = {}) {
         const p = named(pose), ms = timing.duration ?? timing['duración'] ?? timing.duracion ?? 900, speed = ms > 0 ? 6000 / ms : 0;
         endPlay('cancelled');
@@ -775,8 +820,8 @@
         wake();
       },
       /**
-       * The opening sequence, under two seconds: black, the dust, it gathers, the flash, the S, the camera comes
-       * closer, the S goes to the pose last asked. The promise is kept when it is over, however it ended, and within
+       * The opening sequence, under two seconds: black, the dust, it gathers, the flash, the H, the camera comes
+       * closer, the H goes to the pose last asked. The promise is kept when it is over, however it ended, and within
        * 2.6 seconds even if the window was not shown.
        */
       intro() {
@@ -802,8 +847,8 @@
         wake();
       },
       /**
-       * The way into the game. The S goes to the middle and opens as far as `setProgress(0..1)` says; `complete()`
-       * takes the camera through the gap and leaves the dark; `fail()` closes the S and puts it back. `done` is kept
+       * The way into the game. The H goes to the middle and opens as far as `setProgress(0..1)` says; `complete()`
+       * takes the camera through the gap and leaves the dark; `fail()` closes the H and puts it back. `done` is kept
        * with 'complete', 'fail' or 'cancelled' (another pose, intro or play was asked). After 'complete' the scene
        * stays dark until `setPose`.
        */
@@ -905,6 +950,7 @@
         watcher.disconnect();
         removeEventListener('resize', fit);
         removeEventListener('pointermove', onPointer);
+        removeEventListener('keydown', onKey);
         removeEventListener('focus', onFocus);
         removeEventListener('blur', onFocus);
         document.removeEventListener('visibilitychange', onVisible);

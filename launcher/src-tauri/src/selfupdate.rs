@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The launcher steps aside for its checked new file (`update.rs`): Windows lets a running program be
-//! renamed, so the swap is two renames. If the new one does not start, the old one comes back and
-//! that version is not offered again on its own.
+//! The program's own file: an older one beside this is replaced when the player asks (Windows lets a running program be
+//! renamed, so the swap is two renames), and one started again says that it runs. HYPED LAUNCHER never replaces itself
+//! with a download (`hyped_update.rs`).
 
 use crate::update::{patiently, while_held, HELD_MOST};
 use std::path::{Path, PathBuf};
@@ -58,9 +58,6 @@ pub fn clean() {
 /// Written by a launcher as soon as it runs: its version and process id. The program that replaced
 /// itself waits for this file to know the new one starts.
 pub const STARTED: &str = "launcher-started.txt";
-/// The version that was installed and did not start: not tried again automatically.
-pub const FAILED: &str = "launcher-update-failed.txt";
-
 pub fn mark_started(dir: &Path, version: &str) {
     let _ = std::fs::create_dir_all(dir);
     let signal = format!("{version} {}", std::process::id());
@@ -79,57 +76,6 @@ pub fn mark_elsewhere(dirs: &[PathBuf], version: &str) {
 
 fn started_by(dir: &Path, pid: u32, version: &str) -> bool {
     std::fs::read_to_string(dir.join(STARTED)).is_ok_and(|s| s.trim() == format!("{version} {pid}"))
-}
-
-pub fn failed_version(dir: &Path) -> Option<String> {
-    std::fs::read_to_string(dir.join(FAILED)).ok().map(|s| s.trim().to_string()).filter(|s| !s.is_empty())
-}
-
-/// Puts the program that stepped aside back in its place (the new one that did not start leaves). A new one that
-/// is not there any more, taken by an antivirus as it started, is in nobody's way.
-pub fn revert(program: &Path) -> Result<(), String> {
-    let old = old_of(program);
-    if !old.is_file() {
-        return Err("the previous program is not there".into());
-    }
-    let failed = program.with_extension("failed");
-    let _ = std::fs::remove_file(&failed);
-    match patiently(|| std::fs::rename(program, &failed)) {
-        Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(e.to_string()),
-        _ => {}
-    }
-    if let Err(e) = patiently(|| std::fs::rename(&old, program)) {
-        let _ = patiently(|| std::fs::rename(&failed, program));
-        return Err(e.to_string());
-    }
-    let _ = std::fs::remove_file(&failed);
-    Ok(())
-}
-
-/// Starts the new program with `spawn` and waits up to `wait` for it to say it runs ([`mark_started`]).
-/// If it exits first, or says nothing in time, it is stopped, the previous program is put back and the
-/// version is noted as failed: the error says so, and the caller (still the previous program) goes on.
-pub fn start_and_watch(
-    program: &Path,
-    dir: &Path,
-    version: &str,
-    wait: std::time::Duration,
-    spawn: impl FnOnce() -> std::io::Result<std::process::Child>,
-) -> Result<(), String> {
-    match watch_ready(dir, version, wait, spawn) {
-        Ok(()) => {
-            let _ = std::fs::remove_file(dir.join(FAILED));
-            Ok(())
-        }
-        Err(why) => {
-            let _ = std::fs::create_dir_all(dir);
-            let _ = crate::home::write_atomic(&dir.join(FAILED), version.as_bytes());
-            match revert(program) {
-                Ok(()) => Err(format!("The new launcher {version} did not start ({why}). The previous version was restored.")),
-                Err(e) => Err(format!("The new launcher {version} did not start ({why}). Restore failed ({e}).")),
-            }
-        }
-    }
 }
 
 // Wait for the new window's ready signal, not merely a successful spawn.
@@ -274,7 +220,7 @@ mod tests {
     }
 
     #[test]
-    fn a_swap_and_its_way_back_wait_for_a_held_file() {
+    fn a_swap_waits_for_a_held_file() {
         use std::os::windows::fs::OpenOptionsExt;
         use std::time::Duration;
         let scratch = crate::home::scratch::Scratch::new("component-held");
@@ -299,16 +245,9 @@ mod tests {
         });
         other.join().unwrap();
         assert_eq!((std::fs::read(&program).unwrap(), std::fs::read(old_of(&program)).unwrap()), (b"after".to_vec(), b"before".to_vec()));
-        for held in [program.clone(), old_of(&program)] {
-            let other = hold(&held, 600);
-            revert(&program).unwrap();
-            other.join().unwrap();
-            assert_eq!(std::fs::read(&program).unwrap(), b"before");
-            std::fs::write(&new, b"after").unwrap();
-            swap(&program, &new).unwrap();
-        }
         // Held for as long as it is waited for: the program that works is where it was, and the new one is not lost here.
-        revert(&program).unwrap();
+        std::fs::write(&program, b"before").unwrap();
+        std::fs::remove_file(old_of(&program)).unwrap();
         std::fs::write(&new, b"after").unwrap();
         let held = std::fs::OpenOptions::new().read(true).share_mode(1).open(&new).unwrap();
         assert!(swap(&program, &new).is_err());
@@ -327,49 +266,6 @@ mod tests {
         }
         let Some(dir) = std::env::var_os("SUSPECT_TEST_WATCH_CHILD") else { return };
         mark_started(Path::new(&dir), "1.2.0-test");
-    }
-
-    /// A launcher before 3.0.0 replaces its own file with this one, starts it and waits for its word in the folder
-    /// of then (`VIctorySuspect\launcher`), while this one found the data under the new name: the word reaches both.
-    #[test]
-    fn the_launcher_before_hears_that_this_one_started_wherever_the_data_is() {
-        use std::{process::Command, time::Duration};
-        let scratch = crate::home::scratch::Scratch::new("twin-watch");
-        let local = scratch.0.root.join("Local");
-        let (old, new) = (local.join(crate::home::FOLDER_BEFORE).join("launcher"), local.join(crate::home::FOLDER).join("launcher"));
-        std::fs::create_dir_all(&old).unwrap();
-        // Its own file, under the name it keeps, swapped as its update does.
-        let program = scratch.0.root.join(crate::home::LAUNCHER_NAMES[1]);
-        std::fs::write(&program, b"2.4.0").unwrap();
-        std::fs::write(new_of(&program), b"3.0.0").unwrap();
-        swap(&program, &new_of(&program)).unwrap();
-        let launch = || {
-            Command::new(std::env::current_exe()?)
-                .args(["--exact", "selfupdate::tests::component_fixture_child"])
-                .env("SUSPECT_TEST_WATCH_LOCAL", &local)
-                .env_remove("SUSPECT_TEST_WATCH_CHILD")
-                .stdout(std::process::Stdio::null())
-                .spawn()
-        };
-        start_and_watch(&program, &old, "3.0.0-test", Duration::from_secs(8), &launch).unwrap();
-        assert_eq!(std::fs::read(&program).unwrap(), b"3.0.0", "the update stays");
-        assert!(failed_version(&old).is_none());
-        let word = |dir: &Path| std::fs::read_to_string(dir.join(STARTED)).unwrap();
-        assert_eq!(word(&old), word(&new));
-        // Without it, as a launcher of 2.4.0 finds it: no word in its folder, and the update is undone and not tried again.
-        let silent = || {
-            Command::new(std::env::current_exe()?)
-                .args(["--exact", "selfupdate::tests::component_fixture_child"])
-                .env("SUSPECT_TEST_WATCH_CHILD", &new)
-                .stdout(std::process::Stdio::null())
-                .spawn()
-        };
-        assert!(start_and_watch(&program, &old, "1.2.0-test", Duration::from_secs(3), &silent).is_err());
-        assert_eq!((std::fs::read(&program).unwrap(), failed_version(&old).as_deref()), (b"2.4.0".to_vec(), Some("1.2.0-test")));
-        // With no folder of the earlier name there is nowhere else to say it, and none is made.
-        std::fs::remove_dir_all(local.join(crate::home::FOLDER_BEFORE)).unwrap();
-        assert!(launch().unwrap().wait().unwrap().success());
-        assert!(!local.join(crate::home::FOLDER_BEFORE).exists() && new.join(STARTED).is_file());
     }
 
     #[test]
@@ -427,8 +323,8 @@ mod tests {
         std::fs::write(&from, b"MZ launcher").unwrap();
         std::fs::write(&other, b"MZ other").unwrap();
         // Its own shortcut, and one of the player's to another program.
-        assert_eq!((make(&desktop, &from).unwrap().1.as_str(), make(&desktop, &other).unwrap().1.as_str()), ("Suspect", "Suspect Launcher"));
-        let as_it_was = || from.is_file() && !to.exists() && look(&desktop, &from).as_deref() == Some("Suspect") && look(&desktop, &other).as_deref() == Some("Suspect Launcher");
+        assert_eq!((make(&desktop, &from).unwrap().1.as_str(), make(&desktop, &other).unwrap().1.as_str()), ("HYPED LAUNCHER", "HYPED LAUNCHER (2)"));
+        let as_it_was = || from.is_file() && !to.exists() && look(&desktop, &from).as_deref() == Some("HYPED LAUNCHER") && look(&desktop, &other).as_deref() == Some("HYPED LAUNCHER (2)");
         // Refused under another open launcher, before anything is touched.
         assert_eq!(rename_self(&from, Some(&desktop), &dir, "1.2.0-test", true, |_| unreachable!()), Err("other_launcher".into()));
         assert!(as_it_was());
@@ -450,7 +346,7 @@ mod tests {
         };
         assert_eq!(rename_self(&from, Some(&desktop), &dir, "1.2.0-test", false, launch), Ok(to.clone()));
         assert!(!from.exists() && std::fs::read(&to).unwrap() == b"MZ launcher");
-        assert_eq!((look(&desktop, &to).as_deref(), look(&desktop, &from), look(&desktop, &other).as_deref()), (Some("Suspect"), None, Some("Suspect Launcher")));
+        assert_eq!((look(&desktop, &to).as_deref(), look(&desktop, &from), look(&desktop, &other).as_deref()), (Some("HYPED LAUNCHER"), None, Some("HYPED LAUNCHER (2)")));
         // With that name there is nothing to do, and a file that has it is never written over.
         assert_eq!(rename_self(&to, None, &dir, "1.2.0-test", false, |_| unreachable!()), Err("launcher_named".into()));
         std::fs::write(&from, b"MZ another").unwrap();
@@ -476,44 +372,5 @@ mod tests {
         assert!(!started_by(&dir, std::process::id(), "other"));
         watch_ready(&dir, "1.2.0-test", wait, &launch).unwrap();
         assert!(watch_ready(&dir, "1.2.1", wait, &launch).is_err());
-    }
-
-    #[test]
-    fn launcher_swap_and_restart_restore_on_failed_spawn() {
-        let scratch = crate::home::scratch::Scratch::new("component-revert");
-        let program = scratch.0.root.join("launcher.exe");
-        let new = new_of(&program);
-        std::fs::write(&program, b"before").unwrap();
-        std::fs::write(&new, b"after").unwrap();
-        swap(&program, &new).unwrap();
-        let dir = scratch.0.launcher();
-        let result = start_and_watch(&program, &dir, "1.2.1", std::time::Duration::from_secs(2),
-            || Err(std::io::Error::other("simulated failure")));
-        assert!(result.is_err());
-        assert_eq!(std::fs::read(&program).unwrap(), b"before");
-        assert_eq!(failed_version(&dir).as_deref(), Some("1.2.1"));
-    }
-
-    /// An antivirus that takes the new program as it starts leaves nothing to move away: the one before still
-    /// comes back, so that the shortcuts and `--play` find a launcher.
-    #[test]
-    fn the_previous_launcher_comes_back_when_the_new_one_is_gone() {
-        let scratch = crate::home::scratch::Scratch::new("component-revert-gone");
-        let program = scratch.0.root.join("launcher.exe");
-        std::fs::write(&program, b"before").unwrap();
-        std::fs::write(new_of(&program), b"after").unwrap();
-        swap(&program, &new_of(&program)).unwrap();
-        let dir = scratch.0.launcher();
-        let result = start_and_watch(&program, &dir, "1.2.1", std::time::Duration::from_secs(2), || {
-            std::fs::remove_file(&program)?;
-            Err(std::io::Error::from_raw_os_error(225))
-        });
-        assert!(result.as_ref().is_err_and(|e| e.ends_with("The previous version was restored.")), "{result:?}");
-        assert_eq!(std::fs::read(&program).unwrap(), b"before");
-        assert!(!old_of(&program).exists() && !program.with_extension("failed").exists());
-        assert_eq!(failed_version(&dir).as_deref(), Some("1.2.1"));
-        // With neither of the two there is nothing to put back, and it is said.
-        std::fs::remove_file(&program).unwrap();
-        assert_eq!(revert(&program), Err("the previous program is not there".into()));
     }
 }

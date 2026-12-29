@@ -11,6 +11,7 @@
 
 use crate::dialect::{self, Dialect};
 use crate::engine::{self, Installed};
+use crate::fast::Arriving;
 use crate::home::{self, Home};
 use ed25519_dalek::{Signature, VerifyingKey};
 use serde::{Deserialize, Serialize};
@@ -122,7 +123,7 @@ pub fn own_native() -> Option<Release> {
 /// Suspect Native's program: one file of ours, `Suspect-Native-<version>.exe`, whose SHA-256 is the program's.
 fn native_address(r: &Release, base: &str) -> bool {
     let version = r.version.strip_prefix('v').unwrap_or(&r.version);
-    let as_launcher = |before: &str| Release { url: format!("{before}/{}", home::LAUNCHER_NAMES[0]), ..r.clone() };
+    let as_launcher = |before: &str| Release { url: format!("{before}/{}", home::SUSPECT_LAUNCHERS[0]), ..r.clone() };
     engine::tag_ok(&r.tag) && r.url.strip_suffix(&format!("/Suspect-Native-{version}.exe")).is_some_and(|before| release_address(&as_launcher(before), base, false))
 }
 
@@ -155,7 +156,7 @@ fn release_address(r: &Release, base: &str, engine_package: bool) -> bool {
             && (file == format!("Suspect-Classic-{version}.zip") || file == format!("VIctory-Suspect-Engine-{version}.zip"))
             && r.runtime.as_ref().is_none_or(|rt| rt.valid(r, base))
     } else {
-        home::LAUNCHER_NAMES.contains(&file) && r.runtime.is_none()
+        home::SUSPECT_LAUNCHERS.contains(&file) && r.runtime.is_none()
     }
 }
 
@@ -278,7 +279,7 @@ fn seen_file(home: &Home) -> PathBuf {
 
 fn client() -> Result<reqwest::Client, String> {
     reqwest::Client::builder()
-        .user_agent(concat!("Suspect-Launcher/", env!("CARGO_PKG_VERSION")))
+        .user_agent(concat!("HYPED-Launcher/", env!("CARGO_PKG_VERSION")))
         .https_only(true)
         .referer(false)
         .redirect(reqwest::redirect::Policy::custom(|hop| {
@@ -366,16 +367,7 @@ pub fn cancel() {
 }
 
 pub fn sha256_file(path: &Path) -> Result<String, String> {
-    use std::io::Read;
-    let mut from = std::fs::File::open(path).map_err(|e| e.to_string())?;
-    let (mut h, mut buf) = (Sha256::new(), vec![0u8; 1 << 20]);
-    loop {
-        let n = from.read(&mut buf).map_err(|e| e.to_string())?;
-        if n == 0 {
-            return Ok(hex::encode(h.finalize()));
-        }
-        h.update(&buf[..n]);
-    }
+    crate::fast::sha256_file(path).map_err(|e| e.to_string())
 }
 
 /// What to do with a server's answer to "from byte `have`": keep what is there, or start again.
@@ -416,6 +408,8 @@ async fn download_blob(home: &Home, r: &Release, say: &(dyn Fn(u64, u64) + Sync)
         return Err("disk".into());
     }
     let c = client()?;
+    // The SHA-256 of what is in `part`, taken as it arrives.
+    let mut so_far: Option<Arriving> = None;
     for attempt in 0..5u32 {
         if CANCEL.swap(false, Ordering::SeqCst) { return Err("cancelled".into()); }
         let mut have = std::fs::metadata(&part).map_or(0, |m| m.len());
@@ -444,8 +438,25 @@ async fn download_blob(home: &Home, r: &Release, say: &(dyn Fn(u64, u64) + Sync)
                 }
                 Err(e) => return Err(e),
             };
-            let mut file = tokio::fs::OpenOptions::new().create(true).write(true).append(resume).truncate(!resume).open(&part).await.map_err(|e| e.to_string())?;
             have = if resume { have } else { 0 };
+            let mut hash = match so_far.take().filter(|h| h.bytes() == have) {
+                Some(h) => h,
+                None if have == 0 => Arriving::new(),
+                // What an earlier try left is read once.
+                None => {
+                    let p = part.clone();
+                    match tokio::task::spawn_blocking(move || Arriving::resume(&p, have)).await.map_err(|e| e.to_string())? {
+                        Some(h) => h,
+                        None => {
+                            let _ = std::fs::remove_file(&part);
+                            continue;
+                        }
+                    }
+                }
+            };
+            let file = tokio::fs::OpenOptions::new().create(true).write(true).append(resume).truncate(!resume).open(&part).await.map_err(|e| e.to_string())?;
+            // Written by the megabyte: the network gives some 16 KB at a time, and each write is a call to Windows.
+            let mut file = tokio::io::BufWriter::with_capacity(1 << 20, file);
             let mut answer = answer;
             loop {
                 match answer.chunk().await {
@@ -456,6 +467,7 @@ async fn download_blob(home: &Home, r: &Release, say: &(dyn Fn(u64, u64) + Sync)
                             let _ = std::fs::remove_file(&part);
                             return Err("download_wrong".into());
                         }
+                        hash.add(&bytes);
                         file.write_all(&bytes).await.map_err(|e| e.to_string())?;
                         say(have, r.size);
                     }
@@ -467,12 +479,19 @@ async fn download_blob(home: &Home, r: &Release, say: &(dyn Fn(u64, u64) + Sync)
                 }
             }
             file.flush().await.map_err(|e| e.to_string())?;
-            file.sync_all().await.map_err(|e| e.to_string())?;
+            file.get_ref().sync_all().await.map_err(|e| e.to_string())?;
+            so_far = Some(hash);
         }
         if CANCEL.swap(false, Ordering::SeqCst) { return Err("cancelled".into()); }
         if have == r.size {
-            let p = part.clone();
-            let sha = tokio::task::spawn_blocking(move || sha256_file(&p)).await.map_err(|e| e.to_string())??;
+            // (Whoever installs it reads the file itself and checks it again.)
+            let sha = match so_far.take().filter(|h| h.bytes() == have) {
+                Some(h) => h.hex(),
+                None => {
+                    let p = part.clone();
+                    tokio::task::spawn_blocking(move || sha256_file(&p)).await.map_err(|e| e.to_string())??
+                }
+            };
             if sha != r.sha256.to_ascii_lowercase() {
                 let _ = std::fs::remove_file(&part);
                 return Err("download_wrong".into());
@@ -491,6 +510,12 @@ async fn download_blob(home: &Home, r: &Release, say: &(dyn Fn(u64, u64) + Sync)
 /// not right: when another program holds it up (its note, its last step) it stays for the next try, which takes it if it
 /// is the ZIP's, file by file.
 pub fn install_engine(home: &Home, zip: &Path, tag: &str, version: &str, exe_sha256: &str, source: &str) -> Result<Installed, String> {
+    install_checked(home, zip, tag, version, exe_sha256, source, None)
+}
+
+/// [`install_engine`] of a ZIP that has to be the one of `sha256`: it is checked while it is unpacked, and nothing takes
+/// its place among the versions before both are done.
+pub(crate) fn install_checked(home: &Home, zip: &Path, tag: &str, version: &str, exe_sha256: &str, source: &str, sha256: Option<&str>) -> Result<Installed, String> {
     if !engine::tag_ok(tag) {
         return Err("tag".into());
     }
@@ -500,14 +525,22 @@ pub fn install_engine(home: &Home, zip: &Path, tag: &str, version: &str, exe_sha
     }
     let part = home.versions().join(format!("{tag}{}", engine::UNPACKING));
     let mut wrong = false;
-    let done = (|| {
+    let mut install = || {
         if !unpacked(zip, &part).map_err(|e| e.to_string())? {
             clear(&part)?;
             std::fs::create_dir_all(&part).map_err(|e| e.to_string())?;
             unpack(zip, &part).inspect_err(|_| wrong = true)?;
         }
         finish_install(&part, tag, version, exe_sha256, source).inspect_err(|e| wrong = matches!(e.as_str(), "not_engine" | "download_wrong"))
-    })();
+    };
+    let (done, right) = match sha256 {
+        Some(sha256) => crate::fast::while_checking(zip, sha256, install),
+        None => (install(), true),
+    };
+    if !right {
+        let _ = std::fs::remove_dir_all(&part);
+        return Err("download_wrong".into());
+    }
     if wrong {
         let _ = std::fs::remove_dir_all(&part);
     }
@@ -679,28 +712,7 @@ pub fn copy_tree(from: &Path, to: &Path) -> Result<(), String> {
 
 /// The files of the ZIP, below `to`; a name that would leave it, a link or a huge archive is refused.
 fn unpack(zip: &Path, to: &Path) -> Result<(), String> {
-    let mut z = zip::ZipArchive::new(std::fs::File::open(zip).map_err(|e| e.to_string())?).map_err(|_| "not_engine")?;
-    if z.len() > 20_000 {
-        return Err("not_engine".into());
-    }
-    let mut total = 0u64;
-    for i in 0..z.len() {
-        let mut f = z.by_index(i).map_err(|e| e.to_string())?;
-        let name = f.enclosed_name().filter(|_| !f.is_symlink()).ok_or("not_engine")?;
-        total += f.size();
-        if total > 3 * DOWNLOAD_MOST {
-            return Err("not_engine".into());
-        }
-        let target = to.join(name);
-        if f.is_dir() {
-            std::fs::create_dir_all(&target).map_err(|e| e.to_string())?;
-            continue;
-        }
-        std::fs::create_dir_all(target.parent().ok_or("not_engine")?).map_err(|e| e.to_string())?;
-        let mut out = std::fs::File::create(&target).map_err(|e| e.to_string())?;
-        std::io::copy(&mut f, &mut out).map_err(|e| e.to_string())?;
-    }
-    Ok(())
+    crate::fast::unpack(zip, to, crate::fast::Most { files: 20_000, bytes: 3 * DOWNLOAD_MOST })
 }
 
 /// The first file below `dir` that another program has open in a way that it cannot be deleted. Only asks: no file is

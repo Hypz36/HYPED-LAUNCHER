@@ -1,0 +1,75 @@
+<p align="center"><img src="docs/home.webp" width="100%" alt="HYPED LAUNCHER"></p>
+
+<h1 align="center">HYPED LAUNCHER</h1>
+
+<p align="center">A faster build of the <a href="https://github.com/DKSus17/Suspect">Suspect</a> launcher, with <b>HYPED MODE</b>: more FPS with one click, and back with one click.<br>
+Windows 10 and 11, x64 · free and open source (GPL-3.0-or-later)</p>
+
+<p align="center"><b><a href="https://github.com/Hypz36/HYPED-LAUNCHER/releases/latest">Download</a></b> · <a href="#start">Start</a> · <a href="#hyped-mode">HYPED MODE</a> · <a href="#what-is-faster">What is faster</a> · <a href="#credits">Credits</a></p>
+
+You need your own copy of the game (version 1.0.2.1). No game file is included or downloaded.
+
+## Start
+
+1. Download `HYPED-Launcher.exe` from [Releases](https://github.com/Hypz36/HYPED-LAUNCHER/releases/latest) and open it. It is not signed, so SmartScreen may warn. `SHA256SUMS.txt` has its checksum.
+2. **Settings → Game folder**: choose the folder that has `game_scarlett_master.exe`.
+3. **Library → Versions**: install an engine. **Classic** is for NVIDIA cards (GTX 16, RTX 20 or newer). **Native** also has code for AMD and Intel.
+4. **Performance → HYPED MODE**: choose Turbo or Max FPS.
+5. **Play**. The first start prepares the shaders and can take 30 minutes or more. That is normal, and it is once.
+
+Already using Suspect? HYPED LAUNCHER uses the same data folder (`%LOCALAPPDATA%\Suspect`), so your engines, caches, settings and saved games are there from the first start. Don't run both launchers at the same time.
+
+## HYPED MODE
+
+<p align="center"><img src="docs/hyped-mode.webp" width="80%" alt="HYPED MODE"></p>
+
+| | What it does | Picture |
+| --- | --- | --- |
+| **Off** | Your own settings | Yours |
+| **Turbo** (Classic) | Turns on 8 switches the engine has and leaves off. They do the same work with less waiting on the processor | No picture setting changes |
+| **Max FPS** (Classic and Native) | Turbo on Classic, plus a lower render size with DLSS or FSR, ray tracing at its least, fewer people and cars | Lighter |
+
+**Off** puts back every setting that was there before. What you changed by hand in between stays yours.
+
+**Turbo's gain has not been measured.** It depends on the PC. The page has a button that prepares four runs, without and with Turbo, on a route you drive, so you can see what it gives on yours. If Turbo causes trouble, choose **Off**.
+
+## What is faster
+
+Measured against Suspect v3.1.1 on the same machine, one after the other (Linux, 2 processor cores, no graphics card). Your numbers will differ. The FPS in the game were **not** measured.
+
+| | Suspect 3.1.1 | HYPED 1.0.0 |
+| --- | --- | --- |
+| Unpacking and checking an engine (337 MB ZIP) | 3.4 s | **1.4 s** |
+| First page on screen | 1131 ms | **775 ms** |
+| Memory of the interface's scripts | 4.3 MB | **2.4 MB** |
+| Drawing while the window is left alone | never stops | **stops after 20 s** |
+
+- Downloads are checked while they arrive, not read again afterwards, and are unpacked on several cores.
+- Only the language in use is loaded.
+- The launcher gives the graphics card its memory back at every start of the game. Before, it did so only with Boost on.
+
+## What stays the same
+
+- **The engines are Suspect's official ones**, unchanged. They are downloaded from Suspect's releases and checked by SHA-256. They are trained on real play when they are built, and a rebuild without that would be slower. That is why the menus inside the game (F9, F10, F1) still say Suspect.
+- HYPED LAUNCHER never replaces itself. When there is a new version it tells you and opens the download page.
+- The Linux launcher is not part of this version.
+
+## Build it
+
+With [Rust](https://rustup.rs) and the Visual Studio C++ tools on Windows:
+
+```powershell
+pwsh -File scripts\build-launcher.ps1
+```
+
+The program goes to `dist\`. GitHub also builds and tests every change: see [Actions](https://github.com/Hypz36/HYPED-LAUNCHER/actions). To make a release, raise the version in `launcher/src-tauri/Cargo.toml` and `tauri.conf.json`, and write a new release on GitHub with a tag such as `v1.0.1`: the files are built, tested and added to it by themselves.
+
+`launcher/` is the launcher. `engine/` is the source of Suspect Classic as it came: the launcher shares its settings code, and its tests read it.
+
+## Credits
+
+HYPED LAUNCHER is a modified version of [Suspect](https://github.com/DKSus17/Suspect) v3.1.1 by the Suspect project, made by Hypz36 since 2026-12-29. Nearly all of the work here is theirs and that of the projects they build on. Problems with this version go to [this repository's issues](https://github.com/Hypz36/HYPED-LAUNCHER/issues), not to them.
+
+Everyone's credits and third-party licences are in [launcher/NOTICE.md](launcher/NOTICE.md) and [engine/NOTICE.md](engine/NOTICE.md). The licence is [GPL-3.0-or-later](LICENSE), without any warranty.
+
+This project is not made, sponsored or endorsed by the game's authors or publishers, nor by Suspect. The pictures above show the interface with sample data.

@@ -211,12 +211,19 @@ fn complete(dir: &Path, source: &Source, rt: &Runtime) -> Result<(), String> {
 }
 
 pub(crate) fn install_package(home: &Home, package: &Package, r: &Release, source: &str) -> Result<Installed, String> {
-    if !engine::tag_ok(&r.tag) || !verified(&package.engine, r.size, &r.sha256) {
+    if !engine::tag_ok(&r.tag) {
         return Err("download_wrong".into());
     }
     let Some(rt) = r.runtime.as_ref() else {
-        return install_engine(home, &package.engine, &r.tag, &r.version, &r.exe_sha256, source);
+        // Its size now, its SHA-256 while it is unpacked.
+        if !fs::symlink_metadata(&package.engine).is_ok_and(|m| ordinary(&m) && m.is_file() && m.len() == r.size) {
+            return Err("download_wrong".into());
+        }
+        return install_checked(home, &package.engine, &r.tag, &r.version, &r.exe_sha256, source, Some(&r.sha256));
     };
+    if !verified(&package.engine, r.size, &r.sha256) {
+        return Err("download_wrong".into());
+    }
     let runtime = package.runtime.as_ref().ok_or("engine_missing")?;
     let versions = home.versions();
     let dir = versions.join(&r.tag);

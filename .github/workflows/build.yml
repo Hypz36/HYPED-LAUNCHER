@@ -1,0 +1,134 @@
+name: Build HYPED LAUNCHER
+
+# Every push is built and tested on Windows, and the program can be downloaded from the run ("Artifacts").
+# A tag such as v1.0.1, the same as the version in launcher/src-tauri/Cargo.toml, also makes a release with it.
+on:
+  push:
+    branches: [main]
+    tags: ['v*.*.*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
+jobs:
+  windows:
+    name: Windows build and tests
+    runs-on: windows-2025
+    timeout-minutes: 75
+    env:
+      CARGO_PROFILE_TEST_DEBUG: '0'
+      CARGO_INCREMENTAL: '0'
+      CARGO_TERM_COLOR: always
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install the pinned Rust
+        run: |
+          $rust = (Select-String -Path engine/rust-toolchain.toml -Pattern '^channel\s*=\s*"([0-9.]+)"').Matches.Groups[1].Value
+          if (!$rust) { throw 'No Rust version' }
+          rustup toolchain install $rust --profile minimal --component rust-docs --no-self-update
+          if ($LASTEXITCODE) { throw 'Rust installation failed' }
+          "RUSTUP_TOOLCHAIN=$rust" >> $env:GITHUB_ENV
+      - name: A tag is the version of the program
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          $version = (Select-String -Path launcher/src-tauri/Cargo.toml -Pattern '^version = "([^"]+)"').Matches[0].Groups[1].Value
+          if ("v$version" -ne $env:GITHUB_REF_NAME) { throw "The tag is $env:GITHUB_REF_NAME and the program is v$version" }
+      - name: Build
+        run: ./scripts/build-launcher.ps1
+      - name: Open it
+        # The program itself, on a PC that never had it: its window has to come up, stay, and show its first page.
+        run: |
+          $program = Start-Process dist/HYPED-Launcher.exe -PassThru
+          $title = ''
+          foreach ($i in 1..90) {
+            Start-Sleep 1
+            $program.Refresh()
+            if ($program.HasExited) { throw "It closed by itself ($($program.ExitCode))" }
+            $title = $program.MainWindowTitle
+            if ($title -eq 'HYPED LAUNCHER') { break }
+          }
+          Start-Sleep 8
+          $program.Refresh()
+          if ($program.HasExited) { throw "It closed by itself ($($program.ExitCode))" }
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $area = [Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $picture = New-Object Drawing.Bitmap $area.Width, $area.Height
+          [Drawing.Graphics]::FromImage($picture).CopyFromScreen($area.Location, [Drawing.Point]::Empty, $area.Size)
+          New-Item -ItemType Directory -Force proof | Out-Null
+          $picture.Save((Join-Path $PWD 'proof/window.png'))
+          $program | Stop-Process -Force
+          if ($title -ne 'HYPED LAUNCHER') { throw "No window came up (its title: '$title')" }
+          "The window came up."
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: window-on-windows
+          path: proof/
+          retention-days: 30
+      - name: Test
+        working-directory: launcher/src-tauri
+        # (Outside the user's folder, whose short name Windows writes out in shortcuts.)
+        env:
+          TEMP: ${{ runner.temp }}
+          TMP: ${{ runner.temp }}
+        run: |
+          cargo test --lib --locked
+          if ($LASTEXITCODE) { throw 'Tests failed' }
+      - name: Licences of the libraries inside
+        run: |
+          python -I scripts/crate-licenses.py . dist/licenses launcher
+          if ($LASTEXITCODE) { throw 'A library is left without its licence' }
+          Copy-Item LICENSE dist/licenses
+          Copy-Item launcher/NOTICE.md dist/licenses/LAUNCHER-NOTICE.md
+          Copy-Item engine/NOTICE.md dist/licenses/ENGINE-NOTICE.md
+          Compress-Archive -Path dist/licenses -DestinationPath dist/licenses.zip -Force
+          Remove-Item -Recurse dist/licenses
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: HYPED-LAUNCHER
+          path: dist/
+          if-no-files-found: error
+          retention-days: 30
+
+  release:
+    name: Release
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    needs: windows
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: HYPED-LAUNCHER
+          path: dist
+      - name: Publish what was built and tested
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          (cd dist && sha256sum --check SHA256SUMS.txt)
+          files=(dist/HYPED-Launcher.exe dist/SHA256SUMS.txt dist/hyped.json dist/licenses.zip)
+          # A release written by its owner (a draft too) gets the files and is published as theirs. Without one, this
+          # makes it.
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" "${files[@]}" --clobber
+            gh release edit "$GITHUB_REF_NAME" --draft=false --latest
+          else
+            gh release create "$GITHUB_REF_NAME" "${files[@]}" --verify-tag --title "HYPED LAUNCHER $GITHUB_REF_NAME" --notes-file RELEASE.md
+          fi

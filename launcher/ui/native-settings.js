@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SUSPECT NATIVE's pages of options: the same pages, sections and rows as Classic's, over the lines of its own two
-// files (`native_settings.rs`). The names are in native-words.js.
+// files (`native_settings.rs`). The names are in lang/native-*.js.
 'use strict';
 
 /** The pages with options of Native's own, and their sections in order. */

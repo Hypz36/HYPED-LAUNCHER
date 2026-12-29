@@ -15,10 +15,13 @@ mod dialect;
 mod discord;
 mod elsewhere;
 mod engine;
+mod fast;
 mod frametimes;
 mod fsr4xyz;
 mod optiscaler;
 mod gpu;
+mod hyped;
+mod hyped_update;
 mod home;
 mod logscan;
 mod mods;
@@ -62,9 +65,11 @@ use suspect_settings_core::toml::UnifiedDoc;
 use tauri::{AppHandle, Emitter, Manager};
 
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
+/// The version of Suspect's launcher this one is made from. What an engine's release asks of the launcher
+/// (`min_launcher`) is counted from it: HYPED LAUNCHER has numbers of its own.
+pub const SUSPECT_BASE: &str = "3.1.1";
 /// The version as it is shown: [`VERSION`] is the same one as tools order it.
 pub const LABEL: &str = concat!("v", env!("CARGO_PKG_VERSION"));
-const PATREON: &str = "https://www.patreon.com/suspectproject";
 
 type Answer<T> = Result<T, String>;
 
@@ -152,6 +157,8 @@ struct Twin {
 #[derive(Serialize)]
 struct Boot {
     version: &'static str,
+    /// [`SUSPECT_BASE`].
+    base: &'static str,
     label: &'static str,
     home: String,
     /// Why the data folder in use is not `%LOCALAPPDATA%\Suspect`, for the Folders page: "" when it is, else "env",
@@ -171,7 +178,6 @@ struct Boot {
     launcher_rename: bool,
     /// Which `launcher_twin_replace` replaces with this version.
     launcher_twin: Option<Twin>,
-    windows_lang: String,
     config: Config,
     pc: Pc,
     tier: u32,
@@ -233,7 +239,6 @@ struct Boot {
     /// When the engine last kept settings it played well with.
     stable: Option<u64>,
     updates_configured: bool,
-    update_failed: Option<String>,
     cache: String,
     backups: String,
     /// What a desktop shortcut or Steam runs to start without the window (`shortcut.rs`).
@@ -299,6 +304,7 @@ fn boot_now(again: bool) -> Answer<Boot> {
     let (place, program) = (home::note(), std::env::current_exe().ok());
     Ok(Boot {
         version: VERSION,
+        base: SUSPECT_BASE,
         label: LABEL,
         home: home.root.display().to_string(),
         home_why: place.why,
@@ -309,7 +315,6 @@ fn boot_now(again: bool) -> Answer<Boot> {
         launcher_rename: program.as_deref().is_some_and(selfupdate::renamable),
         launcher_twin: program.as_deref().and_then(|own| selfupdate::twin(own, VERSION, &selfupdate::version_of))
             .map(|(file, version)| Twin { name: file.file_name().unwrap_or_default().to_string_lossy().into_owned(), version }),
-        windows_lang: windows_lang().into(),
         tier: vram::tier(card.vram_mb),
         effective_tier: effective,
         suggestion: vram::suggestion(&pc, suggested_size(&home, &config).as_deref()),
@@ -350,7 +355,6 @@ fn boot_now(again: bool) -> Answer<Boot> {
         last_bad: last,
         stable: if toml { settings::stable_since(&home) } else { agree::stable_since(&home) },
         updates_configured: update::configured(),
-        update_failed: selfupdate::failed_version(&home.launcher()),
         cache: home.chosen_cache(&config).display().to_string(),
         backups: backups_dir(&config).display().to_string(),
         quick_command: std::env::current_exe().map(|e| shortcut::command(&e)).unwrap_or_default(),
@@ -363,31 +367,6 @@ fn boot_now(again: bool) -> Answer<Boot> {
 const UI_LANGUAGES: [&str; 13] = [
     "en", "es", "fr", "pt", "ru", "de", "ro", "ar", "it", "tr", "pl", "zh", "ja",
 ];
-
-fn ui_language(locale: &str) -> Option<&'static str> {
-    let short = locale.split(['-', '_']).next()?;
-    UI_LANGUAGES.iter().copied().find(|code| code.eq_ignore_ascii_case(short))
-}
-
-#[test]
-fn launcher_locales() {
-    for code in UI_LANGUAGES {
-        assert_eq!(ui_language(code), Some(code));
-    }
-    assert_eq!(ui_language("zh-Hans-CN"), Some("zh"));
-    assert_eq!(ui_language("PT_br"), Some("pt"));
-    assert_eq!(ui_language("ar-SA"), Some("ar"));
-    assert_eq!(ui_language(""), None);
-    assert_eq!(ui_language("unknown"), None);
-}
-
-fn windows_lang() -> &'static str {
-    use windows::Win32::System::Registry::HKEY_CURRENT_USER;
-    gpu::reg_string(HKEY_CURRENT_USER, r"Control Panel\International", "LocaleName")
-        .as_deref()
-        .and_then(ui_language)
-        .unwrap_or("en")
-}
 
 #[tauri::command]
 async fn boot(again: bool) -> Answer<Boot> {
@@ -557,7 +536,8 @@ fn start_thread(app: AppHandle, work: impl FnOnce(&dyn Fn(Progress)) -> Answer<O
             }
             let running = p.state == "running";
             let _ = app.emit("engine", p);
-            if running && boost::on() {
+            // HYPED: at every game, and not only with Boost on. The page's canvas and most of its memory are the game's.
+            if running {
                 startup::rest(&app);
             }
         };
@@ -809,6 +789,34 @@ pub(crate) fn settings_do(f: impl FnOnce(&Home) -> Answer<()>) -> Answer<setting
     carry::settle(&home, &cfg, tools::arch())?;
     f(&home)?;
     settings_now()
+}
+
+/// HYPED MODE of the engine in use (`hyped.rs`): as it is, or at another level.
+fn hyped_do(level: Option<&str>) -> Answer<hyped::Look> {
+    let home = Home::find()?;
+    let (cfg, pc) = (Config::load(&home), pc(false));
+    let native = native::active(&home, &cfg, &pc) == native::NATIVE;
+    if !native {
+        let (home, cfg, _) = toml_home()?;
+        carry::settle(&home, &cfg, tools::arch())?;
+    }
+    match level {
+        Some(level) => {
+            component::idle()?;
+            hyped::set(&home, &pc, native, level)
+        }
+        None => hyped::look(&home, &pc, native),
+    }
+}
+
+#[tauri::command]
+async fn hyped_look() -> Answer<hyped::Look> {
+    off(|| hyped_do(None)).await
+}
+
+#[tauri::command]
+async fn hyped_set(level: String) -> Answer<hyped::Look> {
+    off(move || hyped_do(Some(&level))).await
 }
 
 /// Every option with its words, default, value and when it applies, and the state of the file.
@@ -1243,7 +1251,11 @@ async fn update_check() -> Answer<UpdateView> {
     *held(&MANIFEST) = None;
     let home = Home::find()?;
     let cfg = Config::load(&home);
+    // The engines' list is Suspect's, signed by them. The launcher in it is theirs too, and never takes this one's place:
+    // what is new of HYPED LAUNCHER is read from its own releases, and nothing is said when they do not answer.
+    let own = tauri::async_runtime::spawn(hyped_update::fetch());
     let mut manifest = update::fetch(&home, &cfg.channel).await?;
+    manifest.launcher = own.await.ok().and_then(Result::ok);
     let launcher_newer = manifest.launcher.as_ref().is_some_and(|l| engine::version_key(&l.version) > engine::version_key(VERSION));
     let chosen = engine::chosen(&home, &cfg);
     let engine_tag = update::offered(&manifest, chosen.as_ref(), update::own_engine().as_ref()).map(|r| r.tag.clone());
@@ -1337,7 +1349,7 @@ async fn install_component(home: Home, tag: Option<String>, restart: bool,
             .ok_or("no_release")?;
         (r, None)
     };
-    if !release.min_launcher.is_empty() && engine::version_key(&release.min_launcher) > engine::version_key(VERSION) {
+    if !release.min_launcher.is_empty() && engine::version_key(&release.min_launcher) > engine::version_key(SUSPECT_BASE) {
         return Err("launcher_old".into());
     }
     let h = home.clone();
@@ -1437,7 +1449,7 @@ async fn native_update(app: AppHandle) -> Answer<native::Engines> {
     let guard = component::reserve(&home)?;
     let m = component::checked_manifest(&home).ok();
     let r = native_offered(&home, m.as_ref()).ok_or("no_release")?;
-    if !r.min_launcher.is_empty() && engine::version_key(&r.min_launcher) > engine::version_key(VERSION) {
+    if !r.min_launcher.is_empty() && engine::version_key(&r.min_launcher) > engine::version_key(SUSPECT_BASE) {
         return Err("launcher_old".into());
     }
     // (Its program in the launcher's own folder is taken from there, as the engine's package is: nothing is downloaded then.)
@@ -1454,26 +1466,6 @@ async fn native_update(app: AppHandle) -> Answer<native::Engines> {
         Ok(engines_of(&home, &Config::load(&home)))
     })
     .await
-}
-
-#[tauri::command]
-async fn launcher_update(app: AppHandle) -> Answer<()> {
-    let _operation = UPDATE_ACTION.try_lock().map_err(|_| "busy")?;
-    let home = Home::find()?;
-    let guard = component::reserve(&home)?;
-    let m = component::checked_manifest(&home)?;
-    let r = m.launcher.clone().ok_or("no_release")?;
-    if engine::version_key(&r.version) <= engine::version_key(VERSION) {
-        return Err("no_release".into());
-    }
-    let file = update::download(&home, &r, &teller(app.clone(), "launcher".into())).await?;
-    off(move || {
-        let _guard = guard;
-        update::current(&home, &m, &Config::load(&home).channel)?;
-        component::replace_launcher(&home, &r, &file)
-    }).await?;
-    app.exit(0);
-    Ok(())
 }
 
 /// Puts this version in the place of the earlier launcher beside it (`Boot::launcher_twin`), when the player asks:
@@ -1742,9 +1734,11 @@ async fn game_on() -> Answer<bool> {
 /// pinned here, never taken from the manifest, and none is of a mod.
 fn link(which: &str) -> Option<String> {
     match which {
-        "x" => Some("https://x.com/DKSuspect".into()),
-        "tiktok" => Some("https://www.tiktok.com/@dksuspect".into()),
-        "patreon" => Some(PATREON.into()),
+        "hyped" => Some(hyped_update::PROJECT_PAGE.into()),
+        "hyped_releases" => Some(hyped_update::RELEASES_PAGE.into()),
+        // The project this one is made from, and whose engines it starts.
+        "suspect" => Some("https://github.com/DKSus17/Suspect".into()),
+        // Its community, where the way to get the DLSS 5 model is explained: asked for from that page alone.
         "fluxer" => Some("https://fluxer.gg/yH120KAu".into()),
         "virage" => Some("https://github.com/VIrage-bench/VIrage".into()),
         // The community's channel where the way to get the DLSS 5 model is explained (for who is on the server: "fluxer" invites).
@@ -1755,12 +1749,11 @@ fn link(which: &str) -> Option<String> {
 }
 
 #[test]
-fn suspect_official_social_links() {
-    assert_eq!(link("x").as_deref(), Some("https://x.com/DKSuspect"));
-    assert_eq!(link("tiktok").as_deref(), Some("https://www.tiktok.com/@dksuspect"));
-    assert_eq!(link("patreon").as_deref(), Some("https://www.patreon.com/suspectproject"));
-    assert_eq!(link("fluxer").as_deref(), Some("https://fluxer.gg/yH120KAu"));
-    for key in ["X", "tikTok", "https://x.com/DKSuspect", "tiktok?to=elsewhere", "patreon/"] {
+fn the_projects_own_links() {
+    assert_eq!(link("hyped").as_deref(), Some("https://github.com/Hypz36/HYPED-LAUNCHER"));
+    assert_eq!(link("hyped_releases").as_deref(), Some("https://github.com/Hypz36/HYPED-LAUNCHER/releases/latest"));
+    assert_eq!(link("suspect").as_deref(), Some("https://github.com/DKSus17/Suspect"));
+    for key in ["Hyped", "https://github.com/Hypz36/HYPED-LAUNCHER", "suspect?to=elsewhere", "hyped/", "patreon", "x"] {
         assert!(link(key).is_none());
     }
 }
@@ -1768,7 +1761,7 @@ fn suspect_official_social_links() {
 #[test]
 fn links_are_fixed_https_addresses() {
     assert_eq!(link("streamline").as_deref(), Some("https://github.com/NVIDIA-RTX/Streamline/releases/tag/v2.14.16"));
-    for which in ["patreon", "x", "tiktok", "fluxer", "streamline", "virage"] {
+    for which in ["hyped", "hyped_releases", "suspect", "fluxer", "streamline", "virage"] {
         assert!(link(which).is_some_and(|u| u.starts_with("https://")), "{which}");
     }
     for which in ["", "vise", "Streamline","https://example.com", "file:///C:/Windows"] {
@@ -1982,6 +1975,8 @@ pub fn run() {
             native_fetch,
             native_update,
             native_play_now,
+            hyped_look,
+            hyped_set,
             play,
             stable_restore,
             poweroff::prepare,
@@ -2037,7 +2032,6 @@ pub fn run() {
             engine_remove,
             cancel_download,
             engine_download,
-            launcher_update,
             nvidia_files_add,
             nvidia_model_find,
             nvidia_model_auto,

@@ -199,7 +199,7 @@ const NAMES: [(&str, &[&str]); 7] = [
 /// Why a program is not offered to close, by the first sign that says so. In doubt it is not: "unknown".
 fn shield(p: &Proc, around: &Around) -> &'static str {
     let own = p.path.to_lowercase();
-    if p.pid == around.me || home::LAUNCHER_NAMES.iter().any(|n| n.eq_ignore_ascii_case(&p.name)) {
+    if p.pid == around.me || home::LAUNCHER_NAMES.iter().chain(&home::SUSPECT_LAUNCHERS).any(|n| n.eq_ignore_ascii_case(&p.name)) {
         return "launcher";
     }
     if home::is_engine_name(&p.name) || p.name == home::GAME_EXE || p.name == "victory-amd.exe" || p.name.contains("suspect-native") || around.ours.iter().any(|dir| own.starts_with(dir)) {
@@ -633,16 +633,10 @@ pub fn free_now(home: &Home, cfg: &Config, pc: &Pc) -> Result<Outcome, String> {
 // ---- PLAY ----
 
 static NOW: AtomicBool = AtomicBool::new(false);
-static ON: AtomicBool = AtomicBool::new(false);
 
 /// The player does not want to wait for it.
 pub fn play_now() {
     NOW.store(true, SeqCst);
-}
-
-/// Whether a game that PLAY started with Boost on is being played: the launcher's own page rests meanwhile (`startup.rs`).
-pub fn on() -> bool {
-    ON.load(SeqCst)
 }
 
 /// Undoes what [`around`] did, however the start ended.
@@ -653,7 +647,6 @@ struct After<'a> {
 }
 impl Drop for After<'_> {
     fn drop(&mut self) {
-        ON.store(false, SeqCst);
         // Only what this start closed: a note of another launcher, whose game is open, is that one's to use.
         if !Note::read(self.home).is_some_and(|n| n.pid == std::process::id() && n.born == pc::own_birth()) {
             return;
@@ -692,7 +685,6 @@ pub fn around<T>(home: &Home, cfg: &Config, pc: &Pc, ready: impl FnOnce() -> boo
             }
         }
     }
-    ON.store(true, SeqCst);
     run()
 }
 

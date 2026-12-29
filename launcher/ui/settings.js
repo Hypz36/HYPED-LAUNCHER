@@ -102,7 +102,7 @@ const optionById = (id) => S.view?.rows.find((r) => r.id === id);
 // The engine's own names say "(Experimental)" where the page has a mark for it.
 const optionName = (row) => knownName(row.id) || OPTION_TEXT[row.id]?.[spanish() ? 0 : 3] || row.label.replace(/ \(Experimental\)$/, '');
 // The names here are in English and Spanish. The other languages have those that the earlier engines' options share
-// with these (`o_`, `v_` of locales.js): the same option or word, never a near one.
+// with these (`o_`, `v_` of lang/): the same option or word, never a near one.
 const KNOWN_NAMES = { 'display.resolution': 'resolution', 'display.window_mode': 'display_mode', 'display.vsync': 'vsync', 'display.frame_rate': 'frame_rate', 'display.gamma': 'gamma', 'display.hdr': 'hdr',
   'graphics.texture_detail': 'texture_detail', 'graphics.motion_blur': 'motion_blur', 'graphics.depth_of_field': 'depth_of_field', 'graphics.vignette': 'vignette', 'graphics.heatwave': 'heat_haze',
   'graphics.upscaler': 'upscaler', 'graphics.upscaler_mode': 'upscaler_mode', 'graphics.sharpening': 'upscaler_sharpening', 'graphics.fg_backend': 'frame_generator', 'graphics.fg_multiplier': 'frame_generation',
@@ -527,7 +527,7 @@ PAGES_TOML.presets = async () => {
     if (path) await again('preset_import', { path }, (got) => `${say('preset_saved', got.name)}${got.left.length ? ` ${say('preset_left', got.left.length)}` : ''}`);
   };
   const give = async () => {
-    const path = await T.dialog.save({ defaultPath: 'Suspect.toml', filters: [{ name: 'TOML', extensions: ['toml'] }] });
+    const path = await T.dialog.save({ defaultPath: 'HYPED.toml', filters: [{ name: 'TOML', extensions: ['toml'] }] });
     if (path && (await attempt('preset_export', { name: path.split(/[\\/]/).pop().replace(/\.toml$/i, ''), path })) !== undefined) toast(say('done'));
   };
   return [head('presets'), h('div', { class: 'stack prefs' }, optionNews(), sharePanel(),

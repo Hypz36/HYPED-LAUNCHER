@@ -201,11 +201,11 @@ fn the_game_does_not_wait_for_a_program_that_stays() {
             });
         };
         let end = super::super::around(&s.0, &job.cfg, &job.pc, || true, &say, &|o| *told.borrow_mut() = Some(o.clone()), || {
-            assert!(on() && !engine::busy(), "the start finds its place free");
+            assert!(!engine::busy(), "the start finds its place free");
             Ok(())
         });
         println!("{end:?} after {:?}: {:?}", began.elapsed(), told.borrow());
-        assert!(!on() && !engine::busy());
+        assert!(!engine::busy());
         (end, told.into_inner().map(|o: Outcome| o.what), began.elapsed())
     };
     let (end, what, took) = run(|| ());

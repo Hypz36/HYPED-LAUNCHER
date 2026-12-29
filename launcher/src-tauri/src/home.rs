@@ -24,8 +24,11 @@ pub const FOLDER_BEFORE: &str = "VIctorySuspect";
 pub const ENGINE_NAMES: [&str; 2] = ["suspect-classic.exe", "victory-suspect.exe"];
 /// The same engine built for AMD's Zen 5 alone, beside the other in the packages that have it.
 pub const ENGINE_ZEN5_NAMES: [&str; 2] = ["suspect-classic-znver5.exe", "victory-suspect-znver5.exe"];
-/// This program's own file: as a new install has it, and as one that updated itself from before 3.0.0 keeps it.
-pub const LAUNCHER_NAMES: [&str; 2] = ["Suspect-Launcher.exe", "VIctory-Suspect-Launcher.exe"];
+/// This program's own file, and the short name a player may have given it.
+pub const LAUNCHER_NAMES: [&str; 2] = ["HYPED-Launcher.exe", "HYPED.exe"];
+/// The files of Suspect's own launcher, which may be on the same PC and shares the data folder with this one: its engines,
+/// caches and saved games are used as they are. It is never replaced, and never started, from here.
+pub const SUSPECT_LAUNCHERS: [&str; 2] = ["Suspect-Launcher.exe", "VIctory-Suspect-Launcher.exe"];
 /// The engine in the tests' made-up versions.
 #[cfg(test)]
 pub const ENGINE_EXE: &str = ENGINE_NAMES[0];
@@ -158,7 +161,7 @@ impl Default for VramChoice {
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(default)]
 pub struct Config {
-    /// "", "en" or "es" (empty: Windows' language).
+    /// The window's language: English until another is chosen (empty), whatever the language of Windows.
     pub lang: String,
     pub game_dir: String,
     /// The engine version to play.
@@ -256,6 +259,11 @@ impl Default for Config {
 }
 
 impl Config {
+    /// The window's language, and Native's: `lang`, or English while none was chosen.
+    pub fn language(&self) -> &str {
+        if self.lang.is_empty() { "en" } else { &self.lang }
+    }
+
     /// The saved settings; a file that cannot be read is set aside, never overwritten.
     pub fn load(home: &Home) -> Config {
         let file = home.config_file();

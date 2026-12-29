@@ -433,11 +433,11 @@ pub fn end_engine(pid: u32, root: &Path) {
 }
 
 /// One key that is not the same in two files.
-struct Diff {
-    section: String,
-    key: String,
-    before: Option<UnifiedValue>,
-    after: Option<UnifiedValue>,
+pub(crate) struct Diff {
+    pub(crate) section: String,
+    pub(crate) key: String,
+    pub(crate) before: Option<UnifiedValue>,
+    pub(crate) after: Option<UnifiedValue>,
 }
 
 impl Diff {
@@ -462,7 +462,7 @@ pub fn sections() -> Vec<&'static str> {
 }
 
 /// What differs between two files, in the sections with options.
-fn diff(a: &UnifiedDoc, b: &UnifiedDoc) -> Vec<Diff> {
+pub(crate) fn diff(a: &UnifiedDoc, b: &UnifiedDoc) -> Vec<Diff> {
     let mut out = Vec::new();
     for section in sections() {
         let mut keys: Vec<&str> = a.section(section).chain(b.section(section)).map(|(k, _)| k).collect();
@@ -483,7 +483,7 @@ pub(crate) fn told(before: &UnifiedDoc, after: &UnifiedDoc) -> Vec<Difference> {
     diff(before, after).iter().filter_map(|d| d.words().map(|(now, then)| Difference { key: format!("{}.{}", d.section, d.key), now, then })).collect()
 }
 
-fn put(doc: &mut UnifiedDoc, section: &str, key: &str, v: Option<&UnifiedValue>) {
+pub(crate) fn put(doc: &mut UnifiedDoc, section: &str, key: &str, v: Option<&UnifiedValue>) {
     match v {
         Some(v) => doc.set(section, key, v.clone()),
         None => drop(doc.remove(section, key)),
