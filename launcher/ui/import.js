@@ -166,6 +166,9 @@ function importOffer() {
       S.importOffered = !!offer && [...new Set(found.filter((f) => f.brings).map((f) => importName({ source: f.source })))].join(', ');
     });
   }
-  if (fresh || !S.importOffered) S.importAsked.then(() => (S.importOffered && !cfg().import_seen ? show(S.importOffered) : place.replaceChildren()));
+  if (fresh || !S.importOffered) S.importAsked.then(() => {
+    if (S.importOffered && !cfg().import_seen) show(S.importOffered); else place.replaceChildren();
+    foldNotices();
+  });
   return place;
 }

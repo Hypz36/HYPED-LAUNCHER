@@ -1,13 +1,11 @@
-The first version of HYPED LAUNCHER, made from Suspect v3.1.1.
+A whole new look, made for this launcher from nothing.
 
 **Download `HYPED-Launcher.exe` and open it.** It is not signed, so SmartScreen may warn. You need your own copy of the game (1.0.2.1).
 
-- **HYPED MODE** (Performance): Turbo turns on 8 lighter ways of working that the Classic engine has and leaves off, without changing a picture setting. Max FPS also makes the picture lighter. Off puts everything back. How much Turbo gives has not been measured; the page can prepare a test for your PC.
-- **Engines install faster**: checked while they download and unpacked on several cores (3.4 s → 1.4 s for unpacking and checking, on our 2-core test machine).
-- **The window opens faster** (1131 → 775 ms there) with about half the script memory, and stops drawing when it is left alone.
-- **More room for the game**: the launcher frees its graphics memory at every start.
-- **New look**: its own glass H, name and icon.
+- **HYPED MODE is the first page.** Off, Turbo or Max FPS, one press each. The window changes colour with it, red, orange or yellow, and the big word stretches.
+- **Play is on every page**, with the engine and your last FPS beside it. While the game gets ready, the word fills up.
+- **Everything by name.** The parts are in the bar at the top, and the pages of each one on the side.
+- **Much lighter.** The 3D scene, the blur and the glow are gone. The first page was there in 0.2 s, not 1.3 s, on our test machine without a graphics card, and an open window draws nothing until you touch it.
+- New icon and typefaces.
 
-It uses Suspect's data folder, so your engines, caches, settings and saved games are already there. The engines are Suspect's official ones, so the menus inside the game still say Suspect.
-
-Not tried yet: the game itself with this launcher. Tell us in the issues how it goes on your PC.
+Your settings, engines, caches and saved games stay as they are.

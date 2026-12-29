@@ -1,5 +1,20 @@
 # Changes
 
+## 1.1.0 (2026-12-29)
+
+**New look**
+- Its own design: flat colour that says the HYPED MODE (red, orange, yellow), a word that stretches with it, new icon and typefaces (Anybody and Sofia Sans).
+- HYPED MODE is chosen on the first page.
+- PLAY, the engine and the last session are on every page.
+- The parts are named in a bar at the top. There is no hidden menu any more.
+- The engines are called Native and Classic.
+
+**Faster**
+- No 3D scene, blur or glow. The window draws nothing until it is touched.
+
+**Gone**
+- The opening animation and the interface quality setting, which had nothing left to do.
+
 ## 1.0.0 (2026-12-29)
 
 From Suspect v3.1.1 (commit 7233a6a).

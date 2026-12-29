@@ -78,10 +78,10 @@ e_mods_old_menu: ["This mod brings its own loader, and this engine has the menu 
   pc_hybrid: ['This PC has another graphics processor: the game is sent to the NVIDIA card.', 'Este equipo tiene otro procesador gráfico: el juego se envía a la tarjeta NVIDIA.'],
 
   // checks
-  c_running: ['Suspect is already running', 'Suspect ya está abierto'],
+  c_running: ['The game is already open', 'El juego ya está abierto'],
   c_other_running: ['The game is open from another program. Two at once need far more memory.', 'El juego está abierto desde otro programa. Dos a la vez necesitan mucha más memoria.'],
   c_gpu: ['{0} has the features the engine needs', '{0} tiene las funciones que el motor necesita'],
-  c_no_nvidia: ['No NVIDIA card was found. SUSPECT CLASSIC runs on NVIDIA cards only.', 'No se ha encontrado ninguna tarjeta NVIDIA. SUSPECT CLASSIC solo funciona en tarjetas NVIDIA.'],
+  c_no_nvidia: ['No NVIDIA card was found. Classic runs on NVIDIA cards only.', 'No se ha encontrado ninguna tarjeta NVIDIA. Classic solo funciona en tarjetas NVIDIA.'],
   no_card: ['No NVIDIA card', 'Sin tarjeta NVIDIA'],
   c_gpu_old: ['{0} lacks features the engine needs. A GTX 16, RTX 20 or newer card is required.', 'A {0} le faltan funciones que el motor necesita. Hace falta una GTX 16, RTX 20 o posterior.'],
   c_folder_ok: ['Game folder found', 'Carpeta del juego encontrada'], c_folder: ['The game folder is missing', 'Falta la carpeta del juego'],
@@ -234,7 +234,7 @@ e_mods_old_menu: ["This mod brings its own loader, and this engine has the menu 
   files_sdk_page: ['NVIDIA’s download page', 'Página de descarga de NVIDIA'], files_missing: ['Still missing: {0}', 'Faltan todavía: {0}'],
   xess_note: ['XeSS belongs to Intel, and this edition does not include it. To use XeSS from the game menu (F10), get these files from Intel’s XeSS SDK: libxess.dll (upscaling), and libxess_fg.dll and libxell.dll (frame generation). Put them in a folder named xess inside the folder of the engine version you play. Each new version has its own folder, so copy them again after installing one.', 'XeSS es de Intel y esta edición no lo incluye. Para usar XeSS desde el menú del juego (F10), consigue estos archivos del SDK XeSS de Intel: libxess.dll (escalado), y libxess_fg.dll y libxell.dll (generación de fotogramas). Ponlos en una carpeta llamada xess dentro de la carpeta de la versión del motor con la que juegas. Cada versión nueva tiene su propia carpeta, así que vuelve a copiarlos después de instalar una.'],
   driver_profile: ['Driver profile', 'Perfil del driver'],
-  driver_profile_sub: ['Recommended: without it the game may crash, above all with Frame Warp and Frame Generation together. Writes one value for SUSPECT CLASSIC only in NVIDIA’s driver profile (the shader heap size). Windows asks for administrator permission. Nothing global is changed.', 'Recomendado: sin él, el juego puede cerrarse solo, sobre todo con Frame Warp y Frame Generation a la vez. Escribe un único valor, solo para SUSPECT CLASSIC, en el perfil del driver de NVIDIA (el tamaño del heap de shaders). Windows pide permiso de administrador. No se cambia nada global.'],
+  driver_profile_sub: ['Recommended: without it the game may crash, above all with Frame Warp and Frame Generation together. Writes one value for Classic only in NVIDIA’s driver profile (the shader heap size). Windows asks for administrator permission. Nothing global is changed.', 'Recomendado: sin él, el juego puede cerrarse solo, sobre todo con Frame Warp y Frame Generation a la vez. Escribe un único valor, solo para Classic, en el perfil del driver de NVIDIA (el tamaño del heap de shaders). Windows pide permiso de administrador. No se cambia nada global.'],
   driver_profile_is: ['The profile is set.', 'El perfil está puesto.'], driver_profile_not: ['The profile is not set.', 'El perfil no está puesto.'],
   driver_profile_do: ['Set the profile', 'Configurar el perfil'], driver_profile_done: ['Profile set', 'Perfil configurado'],
   driver_profile_q: ['NVIDIA’s driver profile is not set, and crashes have been reported without it. Set it now? Windows will ask for permission. It only affects this game.', 'Falta el perfil del driver de NVIDIA. Sin él, a algunos jugadores se les ha cerrado el juego. ¿Lo pongo ahora? Windows pedirá permiso. Solo afecta a este juego.'], driver_profile_skip: ['Play without it', 'Jugar sin él'],
@@ -401,8 +401,8 @@ v_signed: ['Signed release', 'Versión firmada'], v_local: ['Added by hand', 'A�
 
   // news, settings, community
   news_sub: ['What changed in HYPED LAUNCHER.', 'Qué ha cambiado en HYPED LAUNCHER.'], news_none: ['There is no news yet.', 'Todavía no hay novedades.'], news_offline: ['This version has no online news.', 'Esta versión no tiene novedades en línea.'],
-  news_now: ['In this version', 'En esta versión'], news_n1: ['Two engines, and you choose: SUSPECT NATIVE, which is new, and SUSPECT CLASSIC.', 'Dos motores, y tú eliges: SUSPECT NATIVE, que es nuevo, y SUSPECT CLASSIC.'], news_n2: ['The data folder is now called Suspect. The launcher only changes its name.', 'La carpeta de datos pasa a llamarse Suspect. El launcher solo le cambia el nombre.'], news_n3: ['The launcher no longer comes with mods. You add your own on the Mods page.', 'El launcher ya no trae mods. Los tuyos se añaden en la página Mods.'],
-  news_local: ['SUSPECT CLASSIC: from earlier versions', 'SUSPECT CLASSIC: de versiones anteriores'], news_l1: ['New preset, Best picture: the best image that fits your card’s memory. It lowers FPS.', 'Preset nuevo, Calidad máxima: la mejor imagen que cabe en la memoria de tu tarjeta. Baja los FPS.'], news_l2: ['We corrected the drop to 2 FPS when the scaling or the resolution changed while playing.', 'Hemos corregido la caída a 2 FPS al cambiar el escalado o la resolución jugando.'], news_l3: ['Reflections, lamp shadows and indirect light with ray tracing are drawn in new ways. Tell us how they look.', 'Los reflejos, las sombras de las farolas y la luz indirecta con trazado de rayos se dibujan de otra forma. Dinos cómo se ven.'], news_l4: ['In minigames the mouse moves the right stick by itself, without holding Alt.', 'En los minijuegos el ratón mueve solo el stick derecho, sin mantener Alt.'], news_l5: ['If you used the High-end PC preset, choose it again once.', 'Si usabas el preset PC de gama alta, elígelo otra vez. Basta con una vez.'], news_l6: ['You keep your shaders: only a few are made again.', 'Conservas tus shaders: solo se vuelven a crear unos pocos.'], news_l7: ['Saved games: if another program, such as an antivirus, has the save open just as the game saves, the engine tries again.', 'Partidas: si otro programa, como un antivirus, tiene abierta la partida justo al guardar, el motor lo vuelve a intentar.'],
+  news_now: ['In this version', 'En esta versión'], news_n1: ['Two engines, and you choose: Native, which is new, and Classic.', 'Dos motores, y tú eliges: Native, que es nuevo, y Classic.'], news_n2: ['The data folder is now called Suspect. The launcher only changes its name.', 'La carpeta de datos pasa a llamarse Suspect. El launcher solo le cambia el nombre.'], news_n3: ['The launcher no longer comes with mods. You add your own on the Mods page.', 'El launcher ya no trae mods. Los tuyos se añaden en la página Mods.'],
+  news_local: ['Classic: from earlier versions', 'Classic: de versiones anteriores'], news_l1: ['New preset, Best picture: the best image that fits your card’s memory. It lowers FPS.', 'Preset nuevo, Calidad máxima: la mejor imagen que cabe en la memoria de tu tarjeta. Baja los FPS.'], news_l2: ['We corrected the drop to 2 FPS when the scaling or the resolution changed while playing.', 'Hemos corregido la caída a 2 FPS al cambiar el escalado o la resolución jugando.'], news_l3: ['Reflections, lamp shadows and indirect light with ray tracing are drawn in new ways. Tell us how they look.', 'Los reflejos, las sombras de las farolas y la luz indirecta con trazado de rayos se dibujan de otra forma. Dinos cómo se ven.'], news_l4: ['In minigames the mouse moves the right stick by itself, without holding Alt.', 'En los minijuegos el ratón mueve solo el stick derecho, sin mantener Alt.'], news_l5: ['If you used the High-end PC preset, choose it again once.', 'Si usabas el preset PC de gama alta, elígelo otra vez. Basta con una vez.'], news_l6: ['You keep your shaders: only a few are made again.', 'Conservas tus shaders: solo se vuelven a crear unos pocos.'], news_l7: ['Saved games: if another program, such as an antivirus, has the save open just as the game saves, the engine tries again.', 'Partidas: si otro programa, como un antivirus, tiene abierta la partida justo al guardar, el motor lo vuelve a intentar.'],
   settings_sub: ['The launcher and how the game starts.', 'El launcher y cómo arranca el juego.'], s_launcher: ['Launcher', 'Launcher'], s_language: ['Language', 'Idioma'], s_game: ['Game folder', 'Carpeta del juego'], s_game_none: ['Not chosen', 'Sin elegir'],
   s_skip: ['Skip the intro videos', 'Saltar los vídeos de inicio'], s_min: ['Minimise while playing', 'Minimizar al jugar'], s_updates: ['Look for updates on start', 'Buscar actualizaciones al abrir'],
   dlc_title: ['Additional content', 'Contenido adicional'],
@@ -416,7 +416,7 @@ v_signed: ['Signed release', 'Versión firmada'], v_local: ['Added by hand', 'A�
   dlc_licence: ['This checks no licence and unlocks or downloads nothing. The game runs without the Microsoft Store, so neither this launcher nor the engine can confirm that you bought an add-on: they only see that its files are there. The engine does not load add-on packages yet, so content that comes only in a package may not appear in the game.', 'Esto no comprueba ninguna licencia ni desbloquea o descarga nada. El juego funciona sin Microsoft Store, así que ni este launcher ni el motor pueden confirmar que compraste un contenido adicional: solo ven que sus archivos están ahí. El motor todavía no carga paquetes de contenido adicional, así que lo que venga solo en un paquete puede no aparecer en el juego.'],
   s_folders: ['Folders', 'Carpetas'], f_home: ['Suspect', 'Suspect'], f_logs: ['Logs', 'Registros'], f_reports: ['Reports', 'Informes'],
   s_discord_sub: ['Your profile shows that you are playing Suspect while the game is open. It needs the Discord desktop app, with activity sharing allowed. It counts from the next start.', 'Tu perfil muestra que juegas a Suspect mientras el juego está abierto. Hace falta la aplicación de Discord en el PC, con la actividad compartida. Se aplica en el próximo inicio.'],
-  s_about: ['About', 'Acerca de'], about_1: ['SUSPECT CLASSIC is for NVIDIA cards only. SUSPECT NATIVE is made for NVIDIA, AMD and Intel cards. Developed by Suspect. Free software under GPL\u20113.0\u2011or\u2011later.', 'SUSPECT CLASSIC es solo para tarjetas NVIDIA. SUSPECT NATIVE está hecho para tarjetas NVIDIA, AMD e Intel. Desarrollado por Suspect. Software libre con licencia GPL\u20113.0\u2011or\u2011later.'], about_2: ['Based on the projects credited in NOTICE.md, which comes with every engine. Suspect Native is a modified version of Darner, by TrustNo1 and its contributors, built on Hustler, by CoinTosser. Its trainer is worldsmith by worldsmithh.', 'Basado en los proyectos acreditados en NOTICE.md, que acompaña a cada motor. Suspect Native es una versión modificada de Darner, de TrustNo1 y sus colaboradores, hecho sobre Hustler, de CoinTosser. Su trainer es worldsmith by worldsmithh.'], about_3: ['Not affiliated with NVIDIA, AMD, Intel or any game publisher. No game files are included: you need your own copy.', 'Sin relación con NVIDIA, AMD, Intel ni con ninguna editora de juegos. No incluye archivos del juego: necesitas tu propia copia.'],
+  s_about: ['About', 'Acerca de'], about_1: ['Classic is for NVIDIA cards only. Native is made for NVIDIA, AMD and Intel cards. Developed by Suspect. Free software under GPL\u20113.0\u2011or\u2011later.', 'Classic es solo para tarjetas NVIDIA. Native está hecho para tarjetas NVIDIA, AMD e Intel. Desarrollado por Suspect. Software libre con licencia GPL\u20113.0\u2011or\u2011later.'], about_2: ['Based on the projects credited in NOTICE.md, which comes with every engine. Native is a modified version of Darner, by TrustNo1 and its contributors, built on Hustler, by CoinTosser. Its trainer is worldsmith by worldsmithh.', 'Basado en los proyectos acreditados en NOTICE.md, que acompaña a cada motor. Native es una versión modificada de Darner, de TrustNo1 y sus colaboradores, hecho sobre Hustler, de CoinTosser. Su trainer es worldsmith by worldsmithh.'], about_3: ['Not affiliated with NVIDIA, AMD, Intel or any game publisher. No game files are included: you need your own copy.', 'Sin relación con NVIDIA, AMD, Intel ni con ninguna editora de juegos. No incluye archivos del juego: necesitas tu propia copia.'],
   community_sub: ['Get help and share results.', 'Pide ayuda y comparte resultados.'], dc_join: ['Join the community', 'Únete a la comunidad'], dc_preview: ['This is exactly what will be copied:', 'Esto es exactamente lo que se copiará:'],
 
   // errors
@@ -640,7 +640,7 @@ v_signed: ['Signed release', 'Versión firmada'], v_local: ['Added by hand', 'A�
   pf_title: ['Page file', 'Archivo de paginación'], pf_file_sub: ['Making the shaders needs about {0} GB of memory and page file together. With less, the game may close.', 'Crear los shaders necesita unos {0} GB entre memoria y archivo de paginación. Con menos, el juego puede cerrarse.'],
   pf_is_ok: ['There are {0} GB: enough.', 'Hay {0} GB: suficiente.'], pf_is_low: ['You have {0} GB of the {1} GB needed.', 'Hay {0} GB de los {1} que hacen falta.'], pf_is_restart: ['The new size is set. Restart Windows to use it.', 'El nuevo tamaño está puesto. Reinicia Windows para usarlo.'], pf_is_unknown: ['It could not be read.', 'No se ha podido leer.'],
   pf_change: ['The launcher can set one of {1} to {2} GB on drive {0}. Page files on other drives are not touched.', 'El launcher puede poner uno de {1} a {2} GB en el disco {0}. Los de otros discos no se tocan.'], pf_do: ['Set the page file', 'Configurar el archivo de paginación'], pf_q: ['Set the page file of drive {0} to between {1} and {2} GB? Windows asks for administrator permission and uses it after a restart. The former setting is kept in a file.', '¿Configurar el archivo de paginación del disco {0} con entre {1} y {2} GB? Windows pide permiso de administrador y lo usa tras reiniciar. El ajuste anterior se guarda en un archivo.'], pf_done: ['Set. Restart Windows to use it.', 'Configurado. Reinicia Windows para usarlo.'], pf_full: ['Drive {0} has {1} GB free and this needs {2} GB.', 'El disco {0} tiene {1} GB libres y hacen falta {2} GB.'],
-  driver_heap_sub: ['Without it the game may close by itself in the middle of a session. It writes the shader memory size (2 GB) for SUSPECT CLASSIC only in NVIDIA’s driver profile. Windows asks for administrator permission. Nothing global is changed.', 'Sin él, el juego puede cerrarse solo en mitad de una partida. Escribe el tamaño de la memoria para shaders (2 GB), solo para SUSPECT CLASSIC, en el perfil del driver de NVIDIA. Windows pide permiso de administrador. No se cambia nada global.'],
+  driver_heap_sub: ['Without it the game may close by itself in the middle of a session. It writes the shader memory size (2 GB) for Classic only in NVIDIA’s driver profile. Windows asks for administrator permission. Nothing global is changed.', 'Sin él, el juego puede cerrarse solo en mitad de una partida. Escribe el tamaño de la memoria para shaders (2 GB), solo para Classic, en el perfil del driver de NVIDIA. Windows pide permiso de administrador. No se cambia nada global.'],
   achievements_sub: ['Kept on this PC, without a connection.', 'Guardados en este PC, sin conexión.'], ach_unlocked: ['Unlocked', 'Desbloqueados'], ach_left: ['Still to do', 'Pendientes'], ach_points: ['Gamerscore', 'Puntuación'], ach_done: ['Unlocked', 'Desbloqueado'], ach_secret: ['Secret achievement', 'Logro secreto'], ach_secret_t: ['Its name shows when you unlock it.', 'Su nombre aparece al desbloquearlo.'], ach_imported: ['Imported', 'Importado'], ach_none: ['None here.', 'Aquí no hay ninguno.'],
   ach_all: ['All', 'Todos'],
   ach_bronze: ['Bronze', 'Bronce'], ach_silver: ['Silver', 'Plata'], ach_gold: ['Gold', 'Oro'], ach_mythic: ['Mythic', 'Mítico'], ach_notifier: ['{0} already shows its notices: with “Achievement notices” on Auto, the engine’s do not appear.', '{0} ya muestra sus avisos: con «Avisos de logros» en Automático, los del motor no salen.'], ach_own: ['Your own list of titles is in use.', 'Se usa tu propia lista de títulos.'],
@@ -667,7 +667,7 @@ v_signed: ['Signed release', 'Versión firmada'], v_local: ['Added by hand', 'A�
   e_cache_link: ['The cache folder is a link to another place. Nothing was deleted.', 'La carpeta de la caché es un enlace a otro sitio. No se ha eliminado nada.'], e_cache_in_use: ['Some files of the cache are in use: {0}', 'Hay archivos de la caché en uso: {0}'], e_cache_folder: ['That folder cannot hold the cache.', 'Esa carpeta no puede contener la caché.'], e_cache_room: ['That drive needs {0} GB free.', 'Ese disco necesita {0} GB libres.'], e_cache_move: ['The cache could not be moved, so it stays where it was: {0}', 'No se ha podido mover la caché, así que sigue donde estaba: {0}'], e_cache_left: ['Moved. The former copy could not be deleted: {0}', 'Movida. No se ha podido eliminar la copia anterior: {0}'],
   e_mfg_name: ['MFGUnlocker.dll or winmm.dll was not found there.', 'Ahí no está MFGUnlocker.dll ni winmm.dll.'], e_mfg_write: ['The file could not be written: {0}', 'No se ha podido escribir el archivo: {0}'], e_mfg_size: ['The file is empty or too large.', 'El archivo está vacío o es demasiado grande.'], e_mfg_not_x64: ['That file is not for 64 bits.', 'Ese archivo no es de 64 bits.'], e_mfg_zip: ['The ZIP could not be read: {0}', 'No se ha podido leer el ZIP: {0}'], e_mfg_zip_path: ['The ZIP has paths that leave its folder. It is not used.', 'El ZIP tiene rutas que salen de su carpeta. No se usa.'], e_mfg_zip_many: ['The ZIP has more than one file with that name. It is not used.', 'El ZIP tiene más de un archivo con ese nombre. No se usa.'], e_no_frames: ['This session has no frame-by-frame file.', 'Esta sesión no tiene archivo fotograma a fotograma.'], e_unknown: ['The launcher does not know that request.', 'El launcher no conoce esa petición.'],
 
-  // The two engines of 3.0.0: SUSPECT NATIVE and SUSPECT CLASSIC.
+  // The two engines of 3.0.0: Native and Classic.
   eng_safe: ['Safe option', 'Opción segura'],
   eng_no: ['Not on this PC', 'No en este equipo'],
   eng_native_about: ['The new engine, on Direct3D 12. Made for NVIDIA, AMD and Intel cards.', 'El motor nuevo, sobre Direct3D 12. Hecho para tarjetas NVIDIA, AMD e Intel.'],
@@ -684,20 +684,20 @@ v_signed: ['Signed release', 'Versión firmada'], v_local: ['Added by hand', 'A�
   eng_why_no_nvidia: ['This engine runs on NVIDIA cards only, and none was found.', 'Este motor solo funciona en tarjetas NVIDIA, y no se ha encontrado ninguna.'],
   eng_why_no_engine: ['This engine is not installed.', 'Este motor no está instalado.'],
   eng_why_: ['This engine cannot run on this PC ({0}).', 'Este motor no puede funcionar en este equipo ({0}).'],
-  eng_fail_start_failed: ['SUSPECT NATIVE could not start.', 'SUSPECT NATIVE no ha podido arrancar.'],
-  eng_fail_ended_early: ['SUSPECT NATIVE closed before the game opened.', 'SUSPECT NATIVE se ha cerrado antes de que se abriera el juego.'],
+  eng_fail_start_failed: ['Native could not start.', 'Native no ha podido arrancar.'],
+  eng_fail_ended_early: ['Native closed before the game opened.', 'Native se ha cerrado antes de que se abriera el juego.'],
   eng_fail_fetch_failed: ['The files could not be downloaded.', 'No se han podido descargar los archivos.'],
-  eng_fail_: ['SUSPECT NATIVE could not do it ({0}).', 'SUSPECT NATIVE no ha podido hacerlo ({0}).'],
-  eng_to_classic: ['Switch to SUSPECT CLASSIC', 'Cambiar a SUSPECT CLASSIC'],
+  eng_fail_: ['Native could not do it ({0}).', 'Native no ha podido hacerlo ({0}).'],
+  eng_to_classic: ['Switch to Classic', 'Cambiar a Classic'],
   stage_native_files: ['Writing the engine’s parts', 'Escribiendo las partes del motor'],
   stage_native_programs: ['Making the game’s programs from your files', 'Creando los programas del juego a partir de tus archivos'],
   stage_native_pipelines: ['Compiling pipelines for this card', 'Compilando pipelines para esta tarjeta'],
-  eng_compiling: ['SUSPECT NATIVE is still compiling pipelines in the background. You can play meanwhile.', 'SUSPECT NATIVE sigue compilando pipelines en segundo plano. Puedes jugar mientras tanto.'],
-  eng_classic_only: ['What belongs to SUSPECT CLASSIC is not shown here: SUSPECT NATIVE does not use it.', 'Lo que es de SUSPECT CLASSIC no se muestra aquí: SUSPECT NATIVE no lo usa.'],
+  eng_compiling: ['Native is still compiling pipelines in the background. You can play meanwhile.', 'Native sigue compilando pipelines en segundo plano. Puedes jugar mientras tanto.'],
+  eng_classic_only: ['What belongs to Classic is not shown here: Native does not use it.', 'Lo que es de Classic no se muestra aquí: Native no lo usa.'],
   nf_title: ['DLSS and FSR files', 'Archivos de DLSS y FSR'],
-  nf_sub: ['They are NVIDIA’s and AMD’s own and no part of SUSPECT NATIVE, which downloads them from their makers’ GitHub and checks them.', 'Son de NVIDIA y de AMD, y no forman parte de SUSPECT NATIVE, que los descarga del GitHub de sus fabricantes y los comprueba.'],
-  nf_missing: ['SUSPECT NATIVE does not have NVIDIA’s files yet: without them there is no DLSS and no Ray Reconstruction. It downloads them from NVIDIA’s GitHub and checks them.', 'SUSPECT NATIVE aún no tiene los archivos de NVIDIA: sin ellos no hay DLSS ni Ray Reconstruction. Los descarga del GitHub de NVIDIA y los comprueba.'],
-  nf_dlss5: ['The DLSS 5 file is not in that download: it is taken from SUSPECT CLASSIC 3.0.0 or later, once it is installed.', 'El archivo de DLSS 5 no viene en esa descarga: se toma de SUSPECT CLASSIC 3.0.0 o posterior, cuando está instalado.'],
+  nf_sub: ['They are NVIDIA’s and AMD’s own and no part of Native, which downloads them from their makers’ GitHub and checks them.', 'Son de NVIDIA y de AMD, y no forman parte de Native, que los descarga del GitHub de sus fabricantes y los comprueba.'],
+  nf_missing: ['Native does not have NVIDIA’s files yet: without them there is no DLSS and no Ray Reconstruction. It downloads them from NVIDIA’s GitHub and checks them.', 'Native aún no tiene los archivos de NVIDIA: sin ellos no hay DLSS ni Ray Reconstruction. Los descarga del GitHub de NVIDIA y los comprueba.'],
+  nf_dlss5: ['The DLSS 5 file is not in that download: it is taken from Classic 3.0.0 or later, once it is installed.', 'El archivo de DLSS 5 no viene en esa descarga: se toma de Classic 3.0.0 o posterior, cuando está instalado.'],
   nf_get: ['Download', 'Descargar'],
   c_no_gpu: ['No graphics card was found.', 'No se ha encontrado ninguna tarjeta gráfica.'],
   c_no_dx12: ['{0} does not reach the Direct3D 12 level the engine needs.', '{0} no alcanza el nivel de Direct3D 12 que el motor necesita.'],
@@ -705,13 +705,13 @@ v_signed: ['Signed release', 'Versión firmada'], v_local: ['Added by hand', 'A�
   c_sm_old: ['{0} does not support Shader Model 6.6, which the engine needs.', '{0} no admite Shader Model 6.6, que el motor necesita.'],
   c_driver_old: ['The driver of {0} is too old for the engine. Update it and open the launcher again.', 'El driver de {0} es demasiado antiguo para el motor. Actualízalo y vuelve a abrir el launcher.'],
   c_driver_old_low: ['Graphics driver {0} is older than {1}, the oldest one advised for an engine of this kind. You can start the game all the same; update the driver if something fails.', 'El driver gráfico {0} es anterior al {1}, el más antiguo que se aconseja para un motor de este tipo. Puedes arrancar el juego igualmente; actualiza el driver si algo falla.'],
-  c_no_rebar: ['Resizable BAR is not on for {0}. SUSPECT NATIVE does not require it, but is somewhat slower without it. If your motherboard has it, turn it on in the BIOS.', 'Resizable BAR no está activo para {0}. SUSPECT NATIVE no lo exige, pero sin él va algo más lento. Si tu placa base lo tiene, actívalo en la BIOS.'],
-  v_news_native: ['New SUSPECT NATIVE: {0}', 'Hay un SUSPECT NATIVE nuevo: {0}'],
+  c_no_rebar: ['Resizable BAR is not on for {0}. Native does not require it, but is somewhat slower without it. If your motherboard has it, turn it on in the BIOS.', 'Resizable BAR no está activo para {0}. Native no lo exige, pero sin él va algo más lento. Si tu placa base lo tiene, actívalo en la BIOS.'],
+  v_news_native: ['New Native: {0}', 'Hay un Native nuevo: {0}'],
   ns_sub: ['{0} has its own saved games (newest: {2}). You can bring them to {1}: they take the place of the ones here, and a copy of these is kept first. Those of {0} are not touched.', '{0} tiene sus propias partidas (la última: {2}). Puedes traerlas a {1}: sustituyen a las que hay aquí, y antes se guarda una copia de estas. Las de {0} no se tocan.'],
   ns_bring: ['Bring the saved games of {0}', 'Traer las partidas de {0}'],
   ns_q: ['Replace the saved games of {1} with those of {0}? A copy of the current ones is kept first.', '¿Sustituir las partidas de {1} por las de {0}? Antes se guarda una copia de las actuales.'],
   // the shell of 3.0.0
-  more_sections: ['More sections', 'Más secciones'],
+  
   more_library: ['Library', 'Biblioteca'],
   more_tools: ['Tools', 'Herramientas'],
   launch_options: ['Launch options', 'Opciones de inicio'],
@@ -722,18 +722,18 @@ v_signed: ['Signed release', 'Versión firmada'], v_local: ['Added by hand', 'A�
   rate_per_s: ['{0}/s', '{0}/s'],
   eta_step: ['{0} in this step', '{0} de este paso'],
   play_now: ['Play now', 'Jugar ya'],
-  play_now_t: ['Opens the game now. SUSPECT NATIVE compiles the rest when you close it.', 'Abre el juego ya. SUSPECT NATIVE compila el resto cuando lo cierres.'],
-  eng_fail_old_engine: ['SUSPECT NATIVE has to be updated before you play.', 'Hay que actualizar SUSPECT NATIVE antes de jugar.'],
-  s_intro: ['Opening animation', 'Animación de inicio'],
-  s_intro_t: ['Shown when the launcher opens. Applies from the next start.', 'Se muestra al abrir el launcher. Se aplica en el siguiente arranque.'],
+  play_now_t: ['Opens the game now. Native compiles the rest when you close it.', 'Abre el juego ya. Native compila el resto cuando lo cierres.'],
+  eng_fail_old_engine: ['Native has to be updated before you play.', 'Hay que actualizar Native antes de jugar.'],
+  
+  
   s_motion: ['Reduced motion', 'Movimiento reducido'],
-  s_motion_t: ['No travel, sway or springs. Also follows the Windows setting.', 'Sin recorridos, balanceo ni muelles. También sigue el ajuste de Windows.'],
-  s_quality: ['Interface quality', 'Calidad de la interfaz'],
-  s_quality_t: ['Light: opaque glass without blur and a still picture of the S. Automatic chooses it when the PC needs it.', 'Ligera: cristal opaco sin desenfoque y la S como imagen fija. Automática la elige cuando el equipo lo necesita.'],
-  uiq_auto: ['Automatic', 'Automática'],
-  uiq_full: ['Full', 'Completa'],
-  uiq_light: ['Light', 'Ligera'],
-  intro_skip: ['Press any key to skip', 'Pulsa cualquier tecla para saltar'],
+  s_motion_t: ['Less movement in the window. Also follows the Windows setting.', 'Menos movimiento en la ventana. También sigue el ajuste de Windows.'],
+  
+  
+  
+  
+  
+  
   // the correction pass of 3.0.0: the data folder and the launcher's name, the real phases, the failed start
   home_moved: ['Your data is now in {0}. Nothing was copied or deleted: the folder was renamed.', 'Tus datos están ahora en {0}. No se ha copiado ni borrado nada: la carpeta ha cambiado de nombre.'],
   home_old_again: ['An older launcher has made {0} again after the move. What you set up or played with it is there and is not used here.', 'Un launcher antiguo ha vuelto a crear {0} después del traslado. Lo que hayas configurado o jugado con él está allí y aquí no se usa.'],
@@ -780,7 +780,7 @@ v_signed: ['Signed release', 'Versión firmada'], v_local: ['Added by hand', 'A�
   retry: ['Try again', 'Reintentar'],
   detail: ['Details', 'Detalle'],
   apply_none: ['Nothing has been changed yet', 'Aún no has cambiado nada'],
-  eng_classic_only_t: ['This belongs to SUSPECT CLASSIC', 'Esto es de SUSPECT CLASSIC'],
+  eng_classic_only_t: ['This belongs to Classic', 'Esto es de Classic'],
   // ---- VIrage ----
   vg_sub: ['An open benchmark for this game, the same for both engines.', 'Un benchmark abierto para este juego, el mismo para los dos motores.'],
   vg_console: ['Console profile', 'Perfil de consola'],
@@ -841,7 +841,7 @@ v_signed: ['Signed release', 'Versión firmada'], v_local: ['Added by hand', 'A�
   e_virage_no_results: ['This run has no VIrage files for that.', 'Esta prueba no tiene archivos de VIrage para eso.'],
   e_virage_copy: ['A copy does not match its original. Try again.', 'Una copia no coincide con su original. Inténtalo otra vez.'],
   e_virage_no_upscaler: ['Neither DLSS nor FSR can be turned on on this PC, so VIrage cannot run.', 'En este equipo no se puede encender ni DLSS ni FSR, así que VIrage no se puede ejecutar.'],
-  e_virage_old_engine: ['VIrage needs Suspect Classic or Native 3.1.0 or later. Update the engine on the Versions page.', 'VIrage necesita Suspect Classic o Native 3.1.0 o posterior. Actualiza el motor en la página Versiones.'],
+  e_virage_old_engine: ['VIrage needs Classic or Native 3.1.0 or later. Update the engine on the Versions page.', 'VIrage necesita Classic o Native 3.1.0 o posterior. Actualiza el motor en la página Versiones.'],
   vr_cut: ['The run was cut before its end.', 'La prueba se cortó antes de terminar.'],
   vr_missing: ['There is no result.', 'No hay resultado.'],
   vr_unreadable: ['Its result cannot be read.', 'Su resultado no se puede leer.'],

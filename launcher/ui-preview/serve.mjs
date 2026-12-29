@@ -15,7 +15,7 @@ const TYPES = { html: 'text/html', css: 'text/css', js: 'text/javascript', png: 
 createServer(async (req, res) => {
   const path = new URL(req.url, 'http://localhost').pathname;
   // Only the window's own files, by plain names, and the two of the preview.
-  const name = path === '/' ? 'index.html' : /^\/((?:(?:fonts|crystal|lang)\/)?[\w-]+\.(?:html|css|js|png|jpg|svg|webp|woff2|ttf))$/.exec(path)?.[1];
+  const name = path === '/' ? 'index.html' : /^\/((?:(?:fonts|lang)\/)?[\w-]+\.(?:html|css|js|png|jpg|svg|webp|woff2|ttf))$/.exec(path)?.[1];
   const type = TYPES[name?.split('.').pop()];
   let body;
   try {

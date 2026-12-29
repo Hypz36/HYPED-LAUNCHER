@@ -23,7 +23,7 @@ function askPrepare() {
     // An engine that does not say at the end whether everything was saved would leave the PC on (`poweroff.rs`).
     const old = !S.boot.says_whole;
     const pick = (after, key, about, disabled) => h('button', { type: 'button', class: 'btn prep-pick', 'data-after': after, disabled, onclick: () => disabled || end(after) }, h('b', null, say(key)), about && h('span', null, say(about)));
-    $('modal').replaceChildren(h('div', { class: 'dialog prep glass is-over', role: 'dialog', 'aria-modal': 'true', 'aria-label': say('prepare_now') },
+    $('modal').replaceChildren(h('div', { class: 'dialog prep', role: 'dialog', 'aria-modal': 'true', 'aria-label': say('prepare_now') },
       h('h2', null, say('prepare_now')), h('p', null, say('prepare_about')), S.boot.shaders === 'none' && h('p', { class: 'note' }, say('prepare_first')),
       h('div', { class: 'prep-picks' }, pick('tell', 'prepare_tell'), pick('off', 'prepare_off', old ? 'prepare_off_old' : 'prepare_off_about', old), pick('nothing', 'prepare_only')),
       h('div', { class: 'row-flex' }, cancel)));
@@ -114,7 +114,7 @@ async function countDown() {
   const cancel = h('button', { type: 'button', class: 'btn primary prep-stop', id: 'poweroff-stop', onclick: stop }, say('poweroff_stop'));
   const keys = (e) => { if (e.key === 'Escape') stop(); };
   const box = h('div', { class: 'prep-off', id: 'poweroff', role: 'alertdialog', 'aria-modal': 'true', 'aria-label': say('poweroff_in') },
-    h('div', { class: 'dialog glass is-over' }, h('p', null, say('poweroff_in')), left, h('p', { class: 'note' }, say('poweroff_unsaved')), cancel));
+    h('div', { class: 'dialog' }, h('p', null, say('poweroff_in')), left, h('p', { class: 'note' }, say('poweroff_unsaved')), cancel));
   // (Inside the scaled interface, where the window has one; the body where it has not.)
   (document.getElementById('ui') || document.body).append(box);
   document.addEventListener('keydown', keys);

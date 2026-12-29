@@ -155,6 +155,4 @@ PAGES_TOOLS.boost = async () => {
 /** The way through PLAY: what it gave back is said once, and the game does not wait for it. */
 function boostListen(listen) {
   listen('boost', ({ payload }) => { BOOST.last = payload; toast(boostSaid(payload), false, 6000); });
-  // The game is open: the scene lets go of its canvas until it is closed (stage.js).
-  listen('boost-rest', ({ payload }) => window.SuspectStage?.boosted(!!payload));
 }

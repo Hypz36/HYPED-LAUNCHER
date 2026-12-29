@@ -8,7 +8,18 @@ release of the Suspect project, which did not make it, does not endorse it and d
 It downloads Suspect's engines, unchanged, from Suspect's own releases. It is under the same licence, GPL-3.0-or-later,
 and its source is https://github.com/Hypz36/HYPED-LAUNCHER.
 
-Everything below is Suspect's own notice as it came. "The launcher", "we" and "our" in it are Suspect's.
+## Typefaces
+
+The window's texts are set in two typefaces under the SIL Open Font License 1.1. Both are inside the launcher, with their
+licences beside them in `ui/fonts/`:
+
+- **Anybody**, Copyright 2020 The Anybody Project Authors (https://github.com/Etcetera-Type-Co/Anybody)
+- **Sofia Sans Semi Condensed**, Copyright 2019 The Sofia Sans Project Authors (https://github.com/lettersoup/Sofia-Sans)
+
+## Suspect's notice
+
+Everything below is Suspect's own notice as it came. "The launcher", "we" and "our" in it are Suspect's. (HYPED LAUNCHER
+has none of Suspect's images, and its texts are no longer set in Inter.)
 
 ---
 

@@ -70,31 +70,28 @@ fn look(main: &tauri::WebviewWindow, focused: Option<bool>) {
 /// A game that Suspect Boost made room for is being played.
 static RESTING: AtomicBool = AtomicBool::new(false);
 
-/// The page gives back what it can while the game runs: it lets go of its scene (the event "boost-rest", `stage.js`),
-/// keeps less memory and, out of sight, is suspended.
+/// The page gives back what it can while the game runs: it keeps less memory and, out of sight, is suspended.
 pub(super) fn rest(app: &AppHandle) {
     if let Some(main) = app.get_webview_window(MAIN) {
         if !RESTING.swap(true, Ordering::AcqRel) {
-            let _ = app.emit("boost-rest", true);
             sleep(&main);
         }
     }
 }
 
-/// The game is over, however it ended. The page hears again before it is told so, and a window that was minimized for
+/// The game is over, however it ended. The page is awake again, and a window that was minimized for
 /// the game comes back.
 pub(super) fn wake(app: &AppHandle) {
     let (true, Some(main)) = (RESTING.swap(false, Ordering::AcqRel), app.get_webview_window(MAIN)) else {
         return;
     };
     settle(&main);
-    let _ = app.emit("boost-rest", false);
     if main.is_minimized().unwrap_or(false) && crate::home::Home::find().is_ok_and(|home| crate::home::Config::load(&home).close_to_game) {
         let _ = main.unminimize();
     }
 }
 
-/// In a moment, and twice more: a page that still lets a song fade out or takes its scene down is not suspended.
+/// In a moment, and twice more: a page that still lets a song fade out is not suspended.
 fn sleep(main: &tauri::WebviewWindow) {
     let main = main.clone();
     std::thread::spawn(move || {

@@ -477,7 +477,7 @@ for (const [query, text] of [
     assert.ok(!no.main.querySelector('#mods-given'), code);
   }
   assert.ok(later.errorText('mods_half:mods_taken:a.dll').includes('a.dll'), 'the first reason is said too');
-  // NVIDIA's files have a page with SUSPECT NATIVE too.
+  // NVIDIA's files have a page with Native too.
   const files = await mods('?later&engines=native&look=mods_nvidia');
   await files.app.dropped([FILE]);
   await files.key('nav_graphics').fire('click');
@@ -573,8 +573,8 @@ for (const [query, text] of [
   await third.go('play');
   assert.ok(told(third), 'with a Classic of 3.0.0 too');
 
-  // A winmm.dll that a start without mods has all the same: said with SUSPECT NATIVE alone, under that start.
-  const row = words.mo_winmm[0].replace('{0}', 'SUSPECT NATIVE');
+  // A winmm.dll that a start without mods has all the same: said with Native alone, under that start.
+  const row = words.mo_winmm[0].replace('{0}', 'Native');
   for (const [query, there] of [['?later&engines=native&winmm', true], ['?later&engines&winmm', false], ['?later&engines=native', false]]) {
     const w = await mods(query);
     assert.equal(w.titles().at(-1), there ? row : words.clean_title[0], query);
@@ -1297,7 +1297,7 @@ const button = (label) => later.main.querySelectorAll('button').find((b) => b.te
 
 // ---- the two engines of 3.0.0 ----
 {
-  const NAMES = ['SUSPECT NATIVE', 'SUSPECT CLASSIC'];
+  const NAMES = ['Native', 'Classic'];
   const switches = (w) => w.main.querySelectorAll('.vs-engine');
   const inUse = (w) => switches(w).filter((b) => b.getAttribute('aria-pressed') === 'true').map((b) => b.getAttribute('data-engine'));
   const pressOf = (w, key) => w.main.querySelectorAll('button').find((b) => b.textContent === w.words[key][0]);
@@ -1308,7 +1308,7 @@ const button = (label) => later.main.querySelectorAll('button').find((b) => b.te
   assert.equal(switches(later).length, 0);
   for (const code of ['no_gpu', 'no_dx12', 'sm_old', 'no_mesh_shaders', 'no_dxr', 'driver_old', 'vram_low', 'gpu_old', 'no_nvidia', 'no_engine']) assert.ok(later.words[`eng_why_${code}`], `the verdict "${code}" has no text`);
   for (const stage of ['native_files', 'native_programs', 'native_pipelines']) assert.ok(later.words[`stage_${stage}`], `the stage "${stage}" has no text`);
-  // The lines of the list before playing that are SUSPECT NATIVE's (`checks.rs`, `checks_for`).
+  // The lines of the list before playing that are Native's (`checks.rs`, `checks_for`).
   for (const code of ['gpu', 'no_gpu', 'no_dx12', 'no_mesh_shaders', 'gpu_old', 'sm_old', 'driver_old', 'driver_old_low', 'no_rebar']) assert.ok(later.words[`c_${code}`], `the check "${code}" has no text`);
   const count = (w, name) => [...w.calls].filter((c) => c[0] === name).length;
 
@@ -1338,7 +1338,7 @@ const button = (label) => later.main.querySelectorAll('button').find((b) => b.te
     assert.ok(NAMES.every((name) => w.main.textContent.includes(name)), `${query}: both engines are in Versions`);
   }
 
-  // SUSPECT NATIVE in use: what is Classic's is away or says so, and nothing of Classic's is asked for or changed.
+  // Native in use: what is Classic's is away or says so, and nothing of Classic's is asked for or changed.
   const native = await open('?later&engines=native&shaders=none&bad&import');
   native.use('en');
   for (const page of ['achievements', 'controls', 'overlay', 'options', 'presets']) assert.ok(!native.pageThere(page), `${page} is Classic's`);
@@ -1429,7 +1429,7 @@ const button = (label) => later.main.querySelectorAll('button').find((b) => b.te
   const cannot = await open('?engines&nativeno=no_mesh_shaders');
   cannot.use('en');
   await cannot.go('play');
-  assert.ok(switches(cannot)[0].textContent.includes(cannot.words.eng_no[0]) && switches(cannot)[1].textContent.includes(cannot.words.eng_safe[0]));
+  assert.ok(switches(cannot)[0].getAttribute('aria-label').includes(cannot.words.eng_no[0]) && switches(cannot)[1].getAttribute('aria-label').includes(cannot.words.eng_safe[0]));
   await switches(cannot)[0].fire('click');
   assert.deepEqual(chosen(cannot), []);
   assert.ok(cannot.document.getElementById('toasts').textContent.includes(cannot.words.eng_why_no_mesh_shaders[0]));
@@ -1477,7 +1477,7 @@ const button = (label) => later.main.querySelectorAll('button').find((b) => b.te
     assert.ok(!w.main.textContent.includes(w.words.nf_missing[0]), query);
   }
 
-  // NVIDIA's and AMD's files for SUSPECT NATIVE: DLSS on NVIDIA's cards alone, and fetched when the player asks.
+  // NVIDIA's and AMD's files for Native: DLSS on NVIDIA's cards alone, and fetched when the player asks.
   const files = await open('?engines=native');
   files.use('en');
   await files.go('graphics');
@@ -1490,8 +1490,8 @@ const button = (label) => later.main.querySelectorAll('button').find((b) => b.te
   await files.go('play');
   assert.ok(files.main.querySelector('.vs-device').textContent.includes('Radeon RX 7800 XT'));
 
-  // SUSPECT NATIVE to install: said under its name, and got in Versions when the player asks there. The first page downloads nothing.
-  const caption = (w) => switches(w)[0].querySelector('small').textContent;
+  // Native to install: said under its name, and got in Versions when the player asks there. The first page downloads nothing.
+  const caption = (w) => switches(w)[0].getAttribute('aria-label').replace('Native. ', '');
   const getIt = (w) => w.main.querySelector('[data-action=native_update]');
   const fresh = await open('?engines&nativeno=no_engine&offered&updates');
   fresh.use('en');
@@ -1502,7 +1502,7 @@ const button = (label) => later.main.querySelectorAll('button').find((b) => b.te
   assert.equal(count(fresh, 'native_update') + chosen(fresh).length, 0, 'the first page downloads nothing');
   assert.equal(getIt(fresh).textContent, fresh.words.v_install[0]);
   // Its download is said in its own row, as the engine's download is said.
-  fresh.S.down = { what: 'SUSPECT NATIVE', done: 24000000, total: 61000000, native: true };
+  fresh.S.down = { what: 'Native', done: 24000000, total: 61000000, native: true };
   await fresh.draw();
   assert.equal(fresh.main.querySelectorAll('[role=progressbar]').length, 1);
   assert.ok(fresh.main.querySelector('.opt').querySelector('[role=progressbar]') && getIt(fresh).disabled === true);
@@ -1543,12 +1543,12 @@ const button = (label) => later.main.querySelectorAll('button').find((b) => b.te
 
   // Each engine has its own saved games, and those of the other are brought when the player asks: at once where there are
   // none, and after a question where some are replaced.
-  for (const [query, native, here, there, asks] of [['?engines=native', true, 'NATIVE', 'CLASSIC', false], ['?engines=native&nativesaves', true, 'NATIVE', 'CLASSIC', true], ['?engines&nativesaves', false, 'CLASSIC', 'NATIVE', true]]) {
+  for (const [query, native, here, there, asks] of [['?engines=native', true, 'Native', 'Classic', false], ['?engines=native&nativesaves', true, 'Native', 'Classic', true], ['?engines&nativesaves', false, 'Classic', 'Native', true]]) {
     const w = await open(query);
     w.use('en');
     await w.go('saves');
-    const text = (key) => w.words[key][0].replaceAll('{0}', `SUSPECT ${there}`).replaceAll('{1}', `SUSPECT ${here}`);
-    assert.ok(w.main.textContent.includes(text('ns_sub').split('(')[0]) && w.main.textContent.includes(`SUSPECT ${here}`), query);
+    const text = (key) => w.words[key][0].replaceAll('{0}', there).replaceAll('{1}', here);
+    assert.ok(w.main.textContent.includes(text('ns_sub').split('(')[0]) && w.main.textContent.includes(here), query);
     assert.deepEqual({ ...w.calls.filter(([name]) => name === 'saves_list').at(-1)[1] }, { native }, query);
     const done = [...w.main.querySelectorAll('button')].find((b) => b.textContent === text('ns_bring')).fire('click');
     if (asks) {
@@ -1565,7 +1565,7 @@ const button = (label) => later.main.querySelectorAll('button').find((b) => b.te
   await alone.go('saves');
   assert.ok(!alone.main.querySelector('[data-focus=other-saves]'), 'Native has none');
 
-  // Before playing with SUSPECT NATIVE: the program's line of its card, of any maker, and what it warns of and goes on with.
+  // Before playing with Native: the program's line of its card, of any maker, and what it warns of and goes on with.
   const warned = await open('?engines=native&amd&norebar&olddriver');
   warned.use('en');
   warned.S.boot.pc.card = null;
@@ -1588,7 +1588,7 @@ const button = (label) => later.main.querySelectorAll('button').find((b) => b.te
   }
 }
 {
-  // What to play with, on the first page: Classic's is a view of its options, SUSPECT NATIVE's is the launcher's to keep.
+  // What to play with, on the first page: Classic's is a view of its options, Native's is the launcher's to keep.
   const at = (w, focus) => w.main.querySelector(`[data-focus=${focus}]`);
   const pressed = (w) => ['auto', 'keys', 'pad'].filter((m) => at(w, `controls-${m}`)?.getAttribute('aria-pressed') === 'true').join();
   const last = (w, command) => { const c = w.calls.filter(([name]) => name === command).at(-1); return c && JSON.parse(JSON.stringify(c[1])); };
@@ -1614,7 +1614,7 @@ const button = (label) => later.main.querySelectorAll('button').find((b) => b.te
     assert.deepEqual([last(native, 'save_config').config.native_controls, pressed(native)], [kept, mode]);
   }
   assert.ok(!native.calls.some((c) => c[0] === 'controls_look' || c[0] === 'settings_change'), 'Classic is not touched');
-  // SUSPECT NATIVE's add-ons have a switch each, kept by the launcher: the one found is on, and says so only while it is.
+  // Native's add-ons have a switch each, kept by the launcher: the one found is on, and says so only while it is.
   const owned = await open('?engines=native&later&dlc');
   owned.use('en');
   await owned.go('settings');
@@ -1713,7 +1713,22 @@ const button = (label) => later.main.querySelectorAll('button').find((b) => b.te
   const levels = (w) => w.main.querySelectorAll('.hy-level').map((b) => [b.getAttribute('data-level'), b.getAttribute('aria-checked')]);
   let w = await open('?later');
   await w.go('play');
-  assert.ok(w.main.querySelector('.vs-hyped') && !w.main.querySelector('.vs-hyped').classList.contains('is-on'), 'the first page has its line');
+  // The first page has the same levels as keys: one press there, and the whole window says it.
+  const keys = (w) => w.main.querySelector('.heat')?.querySelectorAll('button').map((b) => [b.getAttribute('data-level'), b.getAttribute('aria-checked')]) || [];
+  const heat = (w) => w.document.documentElement.dataset.heat;
+  assert.deepEqual([keys(w), heat(w)], [[['off', 'true'], ['turbo', 'false'], ['max', 'false']], 'off']);
+  const word = w.main.querySelector('.word');
+  await w.main.querySelector('.heat').querySelectorAll('button')[2].fire('click');
+  assert.deepEqual([keys(w), heat(w)], [[['off', 'false'], ['turbo', 'false'], ['max', 'true']], 'max']);
+  assert.equal(w.main.querySelector('.word'), word, 'the word is the same one, so that it is seen to stretch');
+  await w.main.querySelector('.heat').querySelectorAll('button')[0].fire('click');
+  assert.deepEqual(told(w, 'hyped_set').splice(0), [{ level: 'max' }, { level: 'off' }]);
+  // PLAY is on every page: pressed elsewhere it goes to the first page and starts from there.
+  await w.go('mods');
+  await w.main.querySelector('.play').fire('click');
+  assert.equal(w.S.page, 'play');
+  assert.equal(told(w, 'play').length, 1);
+  w = await open('?later');
   await w.go('hyped');
   assert.deepEqual(levels(w), [['off', 'true'], ['turbo', 'false'], ['max', 'false']]);
   await w.main.querySelectorAll('.hy-level')[1].fire('click');
@@ -1723,7 +1738,7 @@ const button = (label) => later.main.querySelectorAll('button').find((b) => b.te
   await w.main.querySelectorAll('.hy-level')[1].fire('click');
   assert.equal(told(w, 'hyped_set').length, 1);
   await w.go('play');
-  assert.ok(w.main.querySelector('.vs-hyped').classList.contains('is-on'));
+  assert.deepEqual([keys(w)[1], heat(w)], [['turbo', 'true'], 'turbo']);
   // Its test: one side goes without every switch and the other has them all, whatever is chosen.
   await w.go('hyped');
   await w.main.querySelectorAll('button').find((b) => b.getAttribute('data-focus') === 'hyped-test').fire('click');
@@ -1744,6 +1759,8 @@ const button = (label) => later.main.querySelectorAll('button').find((b) => b.te
   assert.ok(w.main.querySelectorAll('.hy-level').every((l) => l.disabled || l.getAttribute('disabled') !== null));
   // Without an engine there is nothing to raise, and the way to one is there.
   w = await open('?new');
+  await w.go('play');
+  assert.equal(keys(w).length, 0);
   await w.go('hyped');
   assert.equal(levels(w).length, 0);
   // What the window says of itself has its own name, in every language. (Suspect is named for its engines, its folder and the credits.)

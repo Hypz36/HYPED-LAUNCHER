@@ -130,7 +130,7 @@ const head = (key, ...actions) => h('div', { class: 'head' }, h('div', null, h('
 /** One in sight, the newest (shell.css). An error under it keeps its whole time for when it comes back. */
 let toastTimer = 0;
 function toast(text, bad, ms = bad ? 9000 : 3200) {
-  const el = h('div', { class: `toast glass is-over is-small ${bad ? 'bad' : ''}`, role: bad ? 'alert' : null }, text);
+  const el = h('div', { class: `toast ${bad ? 'bad' : ''}`, role: bad ? 'alert' : null }, text);
   for (const old of [...$('toasts').children]) if (!old.classList.contains('bad') || old.textContent === el.textContent) old.remove();
   el.ms = ms;
   $('toasts').append(el);
@@ -162,7 +162,7 @@ function dialog(text, { input, max = 48, yes = say('ok'), no = say('cancel'), da
       if (e.key === 'Enter' && field) go();
     };
     const first = btn(no, stop, 'quiet');
-    $('modal').replaceChildren(h('div', { class: `dialog glass is-over${text.length > 64 ? ' long' : ''}`, role: 'dialog', 'aria-modal': 'true', 'aria-label': text }, h('p', null, text), field, h('div', { class: 'row-flex dialog-foot' }, first, btn(yes, go, danger ? 'danger' : 'primary'))));
+    $('modal').replaceChildren(h('div', { class: `dialog${text.length > 64 ? ' long' : ''}`, role: 'dialog', 'aria-modal': 'true', 'aria-label': text }, h('p', null, text), field, h('div', { class: 'row-flex dialog-foot' }, first, btn(yes, go, danger ? 'danger' : 'primary'))));
     $('modal').hidden = false;
     document.addEventListener('keydown', keys);
     (field || first).focus();
@@ -188,8 +188,7 @@ async function attempt(name, args) {
 const cfg = () => S.boot.config;
 
 /** The two engines of 3.0.0. Their names are their own in every language. */
-const ENGINES = { native: 'SUSPECT NATIVE', classic: 'SUSPECT CLASSIC' };
-const ENGINE_SHORT = { native: 'Native', classic: 'Classic' };
+const ENGINES = { native: 'Native', classic: 'Classic' };
 /** Both as the program has them; null from a program that has one alone, and the window is then as it was. */
 async function readEngines() {
   try {
@@ -475,11 +474,9 @@ async function doPlay(safe, quick = false, clean = false) {
   S.nativeFail = S.compiling = null;
   Object.assign(prep, { after: '', ended: null });
   S.engine = { state: 'preparing', stage: '' };
-  window.SuspectStage?.engine(S.engine, S.page, true);
   draw();
   if ((await attempt('play', { safe, clean })) === undefined) {
     S.engine = { state: 'idle' };
-    window.SuspectStage?.engine({ state: 'cancelled' }, S.page, true);
     draw();
   }
 }
@@ -558,6 +555,7 @@ const startFailed = () => nativeOn() && !!S.nativeFail && !working() && S.boot.g
 
 /** The preparation, said again in the card that is there: its keys stay, with the press begun on them and the keyboard. */
 function tellPrep() {
+  heat();
   const at = $('play-slot'), next = h('div', null, playButton());
   const parts = ['.play .fill', '.note', '.p-pct', '.meter', '.measure'], keys = (el) => [...el.querySelectorAll('.btn')].map((b) => b.textContent).join('|');
   const why = (el) => el.querySelector('.vs-quick')?.textContent;
@@ -671,17 +669,13 @@ function engineWord(which) {
 /** What an engine is and, when it cannot run on this PC, why. */
 const engineAbout = (which) => [say(`eng_${which}_about`), engineBar(which) && whyText(engineBar(which))].filter(Boolean).join(' ');
 
-/** The two engines, where the edition's name was: the one in use as the page in use is in the bar above. */
+/** The two engines, in the launch bar. What one is, and why it cannot run here, is said in its tip. */
 function engineSwitch() {
   const e = S.engines;
   const busy = gameBusy() || releaseBusy();
-  // In the selector the engines go by their short names; the whole ones are said to who cannot see it, and in Versions.
   return h('div', { class: 'seg vs-engines', role: 'group', 'aria-label': say('engine') },
-    Object.keys(ENGINES).map((k) => h('button', { type: 'button', class: 'vs-engine', 'data-engine': k, 'data-focus': `engine-${k}`, 'aria-pressed': String(e.active === k), disabled: busy && e.active !== k,
-      'aria-label': `${ENGINES[k]}${engineWord(k) ? `. ${engineWord(k)}` : ''}`, title: engineAbout(k), onclick: () => pickEngine(k) },
-      h('span', { 'data-text': ENGINE_SHORT[k] }, ENGINE_SHORT[k]),
-      // In sight under the name: that it cannot run here, or that it is there to be installed. The rest is said, not shown.
-      h('small', { class: engineBar(k) ? (k === 'native' && nativeOffer() === 'install' ? 'get' : 'no') : null }, engineWord(k)))));
+    Object.keys(ENGINES).map((k) => h('button', { type: 'button', class: `vs-engine${engineBar(k) ? ' no' : ''}`, 'data-engine': k, 'data-focus': `engine-${k}`, 'aria-pressed': String(e.active === k), disabled: busy && e.active !== k,
+      'aria-label': `${ENGINES[k]}${engineWord(k) ? `. ${engineWord(k)}` : ''}`, title: [engineWord(k), engineAbout(k)].filter(Boolean).join('. '), onclick: () => pickEngine(k) }, h('span', null, ENGINES[k]))));
 }
 
 /** The program's own word on the data folder (`home_notice`) and on an older launcher beside this one. The folder was
@@ -720,7 +714,7 @@ async function chooseHome() {
   if (!path || !(await ask(say('home_place_q', path)))) return;
   // The window waits under this until the new one is open and it is closed; the program saves nothing of it meanwhile.
   const text = say('home_place_wait'), modal = $('modal');
-  modal.replaceChildren(h('div', { class: 'dialog glass is-over', role: 'dialog', 'aria-modal': 'true', 'aria-label': text }, h('p', { role: 'status' }, text)));
+  modal.replaceChildren(h('div', { class: 'dialog', role: 'dialog', 'aria-modal': 'true', 'aria-label': text }, h('p', { role: 'status' }, text)));
   modal.hidden = false;
   if ((await attempt('home_choose', { path })) !== undefined) return;
   modal.hidden = true;
@@ -765,7 +759,7 @@ function controlsSwitch(controls) {
     if (mode === 'keys' || controls.prompts === 'keys') changes.push({ id: 'controls.prompts', value: mode === 'keys' ? 'keys' : null });
     await settingsDo('settings_change', { changes });
   };
-  return h('div', { class: 'vs-controls', title: say(native ? 'ctl_about_native' : 'ctl_about_classic') }, icon('controls'),
+  return h('div', { class: 'vs-controls', title: say(native ? 'ctl_about_native' : 'ctl_about_classic') }, h('h2', null, say('nav_controls')),
     h('div', { class: 'seg', role: 'group', 'aria-label': say('nav_controls') }, [['auto', 'v_auto'], ['keys', 'sec_keyboard'], ['pad', 'ctl_pad']].map(([mode, text]) =>
       h('button', { type: 'button', 'aria-pressed': String(mode === now), disabled: gameBusy(), 'data-focus': `controls-${mode}`, onclick: () => pick(mode) }, say(text)))));
 }
@@ -838,7 +832,7 @@ PAGES.play = async () => {
   if (mode) await mode;
   const bad = !native && b.last_bad && !working() && b.game_ok && b.chosen;
   return [
-    vsHome(b,sessions[0],controlsSwitch(controls),h('div',{class:'vs-warnings'},
+    vsHome(controlsSwitch(controls),h('div',{class:'vs-warnings'},
     // First: the room is little, and this is for who has just arrived.
     homeNotices(),
     await nativeFilesNotice(),
@@ -1362,12 +1356,10 @@ async function virageStart(f) {
   S.vgLive = S.vgExport = null;
   Object.assign(prep, { after: '', ended: null });
   S.engine = { state: 'preparing', stage: 'virage_package', engine: f.engine };
-  window.SuspectStage?.engine(S.engine, S.page, true);
   draw();
   if ((await attempt('virage_run', { engine: f.engine, console: f.console, kind: f.kind })) === undefined) {
     S.vgRun = null;
     S.engine = { state: 'idle' };
-    window.SuspectStage?.engine({ state: 'cancelled' }, S.page, true);
     draw();
   }
 }
@@ -1377,7 +1369,7 @@ const virageCredit = () => h('p', { class: 'note vg-credit' },
 
 function viragePanel() {
   if (S.vgRun) {
-    return panel(virageName(S.vgRun), ENGINES[S.vgRun.engine] && `${ENGINE_SHORT[S.vgRun.engine]} ${S.engines?.[S.vgRun.engine]?.version || ''}`,
+    return panel(virageName(S.vgRun), ENGINES[S.vgRun.engine] && `${ENGINES[S.vgRun.engine]} ${S.engines?.[S.vgRun.engine]?.version || ''}`,
       h('div', { id: 'vg-live', 'aria-live': 'polite' }, virageLive(S.vgRun, S.vgLive)), virageCredit(),
       h('div', { class: 'g-actions' }, btn(say('cancel'), () => attempt('virage_cancel'), '', { 'data-focus': 'vg-go' })));
   }
@@ -1395,7 +1387,7 @@ function viragePanel() {
   const why = bar ? whyText(bar) : early ? say('e_virage_old_engine') : info?.old ? say('eng_fail_old_engine') : !S.boot.game_ok ? say('play_no_game') : working() || S.down ? say('e_busy') : '';
   const [render, output] = virageSizes(f.console);
   return panel('VIrage', say('vg_sub'),
-    optionRow(say('engine'), !S.engines ? ENGINES[f.engine] : info?.installed ? `${ENGINES[f.engine]} ${info.version}` : whyText(bar || 'no_engine'), pick('engine', S.engines ? ['native', 'classic'] : ['classic'], (v) => ENGINE_SHORT[v])),
+    optionRow(say('engine'), !S.engines ? ENGINES[f.engine] : info?.installed ? `${ENGINES[f.engine]} ${info.version}` : whyText(bar || 'no_engine'), pick('engine', S.engines ? ['native', 'classic'] : ['classic'], (v) => ENGINES[v])),
     optionRow(say('vg_console'), f.console === 'series-x' && say('vg_x_note'), pick('console', ['series-s', 'series-x'], (v) => CONSOLES[v])),
     optionRow(say('vg_kind'), say(`vg_kd_${f.kind}`), pick('kind', ['quick', 'reference', 'portwatch'], virageKind)),
     facts([[say('vg_render'), render], [say('vg_output'), output], [say('o_frame_generation'), say('v_off')], [say('o_motion_blur'), say('v_off')],
@@ -1439,7 +1431,7 @@ function virageResult(run) {
   const seal = c?.passes.find((p) => p.seal && !p.seal.startsWith('VALIDATED'))?.seal || (c?.passes.every((p) => p.seal) && c.passes[0]?.seal) || '';
   // Its reasons are long: in sight, its head.
   const brief = seal.replace(/\(NON-COMPLIANT:.*\)$/s, '(NON-COMPLIANT)');
-  return panel(virageName(run), `${when(run.created)} · ${ENGINE_SHORT[run.engine] || run.engine} ${String(run.version).replace(/^v/, '')}`,
+  return panel(virageName(run), `${when(run.created)} · ${ENGINES[run.engine] || run.engine} ${String(run.version).replace(/^v/, '')}`,
     run.state === 'cut' && h('p', { class: 'note warn-t' }, say('vg_cut')),
     run.error && (run.error === 'cancelled' ? h('p', { class: 'note' }, say('e_cancelled')) : h('p', { class: 'note warn-t' }, errorText(run.error))),
     facts([[say('vg_completed'), yes(c?.completed)], [say('vg_validated'), yes(c?.validated)], [say('vg_seal'), seal ? h('bdi', { dir: 'ltr' }, brief) : '-'], ['PortWatch', stateText('', say('vg_unconfirmed'))]]),
@@ -2237,7 +2229,7 @@ PAGES.news = async () => {
   if (news[0] && cfg().news_seen !== news[0].id) { await save((c) => { c.news_seen = news[0].id; }); nav(); }
   return [head('news'), h('div', { class: 'stack prefs' }, news.map((n) => panel(words(n.title), n.date, h('p', { style: 'white-space:pre-line;max-width:72ch' }, words(n.body)))),
     panel(`HYPED LAUNCHER ${S.boot.version}`, null, h('ul', { class: 'checks' }, h('li', { class: 'ok-c' }, icon('ok'), h('span', null, `${say('nav_hyped')}. ${say('hyped_sub')}`)))),
-    panel(`Suspect ${S.boot.base}`, null, h('ul', { class: 'checks' }, ['news_n1', 'news_n2', 'news_n3'].map((k) => h('li', { class: 'ok-c' }, icon('ok'), h('span', null, say(k)))))),
+    panel(say('hy_engines'), null, h('ul', { class: 'checks' }, ['news_n1', 'news_n2', 'news_n3'].map((k) => h('li', { class: 'ok-c' }, icon('ok'), h('span', null, say(k)))))),
     panel(say('news_local'), null, h('ul', { class: 'checks' }, ['news_l7', 'news_l1', 'news_l2', 'news_l3', 'news_l4', 'news_l5', 'news_l6'].map((k) => h('li', { class: k === 'news_l6' ? 'info-c' : 'ok-c' }, icon(k === 'news_l6' ? 'info' : 'ok'), h('span', null, say(k)))))))];
 };
 
@@ -2293,9 +2285,7 @@ const languageSelect = (attrs) => h('select', { ...attrs, onchange: async (event
 
 const launcherPanel = () => panel(say('s_launcher'), null, optionRow(say('s_language'), null, languageSelect({ id: 'launcher-language' })),
   optionRow(say('s_game'), cfg().game_dir || say('s_game_none'), btn(say('choose'), chooseGame)), !toml() && !nativeOn() && toggle('skip_intro', 's_skip'), toggle('close_to_game', 's_min'), nativeOn() && discordRow(), S.boot.updates_configured && toggle('check_updates', 's_updates'),
-  // How the window itself looks and moves: the launcher's own, kept with its settings.
-  toggle('intro', 's_intro', 's_intro_t'), toggle('reduced_motion', 's_motion', 's_motion_t'),
-  optionRow(say('s_quality'), say('s_quality_t'), choice(cfg().ui_quality || 'auto', ['auto', 'full', 'light'], (v) => say(`uiq_${v}`), (v) => saveAndReload((c) => { c.ui_quality = v; }), null)));
+  toggle('reduced_motion', 's_motion', 's_motion_t'));
 
 /** Why the data folder in use is not the one of 3.0.0, by the program's word (`home_why`); '' when it is. */
 function homeWhy() {
@@ -2331,8 +2321,8 @@ function aboutPanel() {
 
 PAGES.settings = async () => [head('settings'), h('div', { class: 'stack prefs' }, launcherPanel(), importNotHere(), await quickPanel(), addonsPanel(), S.boot.chosen && optionPanels('settings'), foldersPanel(), aboutPanel())];
 
-/** A button to a project's page, with the mark that it has under "more". */
-const community = (which, name) => btn([$(`btn-${which}`)?.querySelector('svg')?.cloneNode(true), name], () => attempt('open_link', { which }), 'marked');
+/** A button to a project's page. */
+const community = (which, name) => btn(name, () => attempt('open_link', { which }));
 
 PAGES.community = async () => {
   const text = (await attempt('report_text', { id: null })) || '';
@@ -2391,131 +2381,114 @@ function pageOf(page) {
   return PAGES_TOOLS[page] || (toml() && PAGES_TOML[page]) || PAGES[page];
 }
 
-// Main destinations stay in the header. Each secondary destination keeps its
-// original click action, translated label and update marker.
-function vsCloseMenus(except=null) {
-  for(const a of document.querySelectorAll('.vs-menu[aria-expanded=true]')) {
-    if(a===except) continue;
-    a.setAttribute('aria-expanded','false');
-    const pop=$(a.getAttribute('aria-controls'));
-    if(pop.contains(document.activeElement)) a.focus({preventScroll:true});
-    pop.hidden=true;
-  }
+function vsToggleInfo(open) {
+  const box = $('vs-info');
+  if (!box) return;
+  box.hidden = !open;
+  $('vs-status').setAttribute('aria-expanded', String(open));
+  (open ? box.querySelector('.vs-back') : $('vs-status')).focus({ preventScroll: true });
 }
-function vsToggleInfo(open){
-  const box=$('vs-info');
-  if(!box) return;
-  box.hidden=!open;
-  $('vs-status').setAttribute('aria-expanded',String(open));
-  if(open) { vsCloseMenus(); box.querySelector('.vs-back').focus({preventScroll:true}); }
-  else $('vs-status').focus({preventScroll:true});
+/** What is checked before playing, and the PC: over the first page, from whichever page it is asked. */
+async function showInfo() {
+  if (S.page !== 'play') await go('play');
+  vsToggleInfo(!!$('vs-info')?.hidden);
 }
-document.addEventListener('pointerdown',e=>{
-  if(!e.target.closest('.vs-flyout')) vsCloseMenus();
-  if(e.target.id==='vs-info') vsToggleInfo(false);
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && $('modal').hidden && $('vs-info') && !$('vs-info').hidden) vsToggleInfo(false);
 });
-document.addEventListener('focusin',e=>{if(!e.target.closest('.vs-flyout'))vsCloseMenus()});
-window.addEventListener('blur',()=>vsCloseMenus());
-document.addEventListener('keydown',e=>{
-  if(e.key==='Escape'){
-    const a=document.querySelector('.vs-menu[aria-expanded=true]');
-    if(a) { vsCloseMenus();a.focus();return; }
-    if($('modal').hidden&&$('vs-info')&&!$('vs-info').hidden) vsToggleInfo(false);
-    return;
-  }
-  const drop=e.target.closest?.('.vs-flyout');
-  if(!drop||!['ArrowDown','ArrowUp','Home','End'].includes(e.key))return;
-  e.preventDefault();
-  const a=drop.querySelector('.vs-menu');
-  if(a.getAttribute('aria-expanded')!=='true') a.click();
-  const list=[...drop.querySelectorAll('[data-view]')], n=list.indexOf(e.target);
-  const index=e.key==='Home'?0:e.key==='End'?list.length-1:e.key==='ArrowDown'?(n+1)%list.length:n<=0?list.length-1:n-1;
-  list[index].focus();
-});
-function vsIcon(path,cls){
- const svg=icon('play');svg.setAttribute('class',cls);svg.querySelector('path').setAttribute('d',path);return svg;
+
+/** The first page: the word that says how hot it runs, the levels under it, and what needs saying beside them. */
+function vsHome(controls, warnings, place) {
+  const word = (cls) => h('span', { class: cls, 'aria-hidden': 'true' }, 'HYPED');
+  return h('section', { class: 'home' },
+    h('h1', { class: 'word', 'aria-label': 'HYPED LAUNCHER' }, word(null), word('word-hot'), wind()),
+    h('div', { class: 'home-low' }, h('div', null, h('div', { id: 'heat' }, hypedKeys()), startOptions()),
+      h('div', { class: 'home-side' }, warnings, controls, place)));
 }
-const chev=()=>{const svg=icon('next');svg.setAttribute('class','chev');return svg};
-/** The card's drawing, as wide as its place (55 by 36): the square of the other drawings would leave it small. */
-const gpuIcon=()=>{const svg=icon('gpu');svg.setAttribute('viewBox','0 5.6 22.6 14.8');return svg};
-/** The first page: what the reference shows, with what the program really says in each place. */
-function vsHome(b,session,controls,warnings,place){
- const native=nativeOn();
- const card=engineCard();
- const gpuName=card?.name?.replace(/^NVIDIA\s+(?=GeForce)/i,'')||say(native?'your_pc':'no_card');
- const fps=session?.stats?.avg_fps??session?.summary?.real_fps;
- const hasFPS=Number.isFinite(fps)&&fps>0;
- const ready=native?b.game_ok&&!S.engines.native.old&&!engineBar('native')&&!working():b.game_ok&&b.chosen&&b.prepared&&!working()&&!S.checks.some(c=>c.level==='block');
- const busy=working()||!!S.down;
- // A start that failed: the light and the words say so, and the button offers it again.
- const failed=startFailed();
- return h('section',{class:'vs-home'},
-   h('button',{type:'button',id:'vs-status','aria-expanded':'false','aria-controls':'vs-info',title:playText(),onclick:()=>vsToggleInfo(true)},
-     h('i',{class:'vs-led'+(failed?' bad':ready?' live':busy?' busy':'')}),h('span',{id:'play-text'},playText().split(/(?<=\.)\s|(?<=。)/)[0].replace(/[.。]$/,''))),
-   h('h1',{class:'vs-title'},'HYPED LAUNCHER'),
-   h('div',{class:'vs-rule'}),
-   h('span',{class:'eyebrow'},say('engine')),
-   S.engines?engineSwitch():h('div',{class:'vs-edition'},b.chosen?String(b.chosen):say('v_not_installed')),
-   h('div',{class:'vs-flow'},
-     h('button',{type:'button',class:'vs-device',title:gpuName,onclick:()=>vsToggleInfo(true)},gpuIcon(),h('span',null,gpuName),chev()),
-     !busy&&hypedKey(),
-     controls,
-     warnings),
-   place,
-   h('div',{class:'vs-actions'},
-     h('div',{id:'play-slot'},playButton()),
-     h('div',{class:'vs-foot'},
-       // How the game starts is Classic's to say.
-       b.chosen&&!native&&h('button',{type:'button',class:'vs-options',onclick:async()=>{await go('settings');$('o-start')?.scrollIntoView({block:'start'})}},
-         vsIcon('M2 5h10m4 0h6M2 12h3m4 0h13M2 19h12m4 0h4M16 5a2 2 0 1 1-4 0 2 2 0 0 1 4 0M9 12a2 2 0 1 1-4 0 2 2 0 0 1 4 0M18 19a2 2 0 1 1-4 0 2 2 0 0 1 4 0','vs-sliders'),
-         h('span',null,say('launch_options'))),
-       session&&h('button',{type:'button',class:'vs-history',title:say('m_real_fps'),onclick:()=>{S.open=session.id;go('diag')}},
-         h('span',null,say('last_session')),hasFPS&&h('b',null,num(fps,1)+' FPS'),icon('ne')))));
+/** The cuts through the word: wedges in the colour behind it, from its left edge to a point. */
+function wind() {
+  const NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg'), path = document.createElementNS(NS, 'path');
+  svg.setAttribute('viewBox', '0 0 100 100');
+  svg.setAttribute('preserveAspectRatio', 'none');
+  svg.setAttribute('aria-hidden', 'true');
+  path.setAttribute('d', [[14, 2.2, 38], [31, 2.6, 62], [47.5, 3, 84], [64, 2.6, 56], [81, 2.2, 34]].map(([y, w, to]) => `M-3 ${y - w}L${to} ${y}L-3 ${y + w}Z`).join(''));
+  svg.append(path);
+  return svg;
+}
+/** How the game starts is Classic's to say. */
+const startOptions = () => S.boot.chosen && !nativeOn() && h('button', { type: 'button', class: 'vs-options', onclick: async () => { await go('settings'); $('o-start')?.scrollIntoView({ block: 'start' }); } }, say('launch_options'));
+
+/** The launch bar, on every page: the key, what the launcher has to say of it, the engine and the last game. */
+function dock() {
+  const b = S.boot, session = S.latestSession, native = nativeOn(), card = engineCard(), home = S.page === 'play';
+  const gpu = card?.name?.replace(/^NVIDIA\s+(?=GeForce)/i, '') || say(native ? 'your_pc' : 'no_card');
+  const fps = session && realFps(session);
+  const ready = native ? b.game_ok && !S.engines.native.old && !engineBar('native') && !working() : b.game_ok && b.chosen && b.prepared && !working() && !S.checks.some((c) => c.level === 'block');
+  const failed = startFailed();
+  return h('footer', { class: 'dock', id: 'dock' },
+    h('div', { id: 'play-slot' }, dockKey()),
+    h('div', { class: 'dock-now' },
+      h('button', { type: 'button', id: 'vs-status', 'data-focus': 'status', 'aria-expanded': String(home && !!$('vs-info') && !$('vs-info').hidden), 'aria-controls': home ? 'vs-info' : null, title: playText(), onclick: showInfo },
+        h('i', { class: `vs-led${failed ? ' bad' : ready ? ' live' : working() || S.down ? ' busy' : ''}` }), h('span', { id: 'play-text' }, playText().split(/(?<=\.)\s|(?<=。)/)[0].replace(/[.。]$/, ''))),
+      h('button', { type: 'button', class: 'vs-device dock-card', 'data-focus': 'card', title: gpu, onclick: () => go('pc') }, gpu)),
+    S.engines ? h('div', { class: 'dock-engine' }, h('span', null, say('engine')), engineSwitch()) : null,
+    session && h('button', { type: 'button', class: 'dock-last', 'data-focus': 'last', title: say('m_real_fps'), onclick: () => { S.open = session.id; go('diag'); } },
+      Number.isFinite(fps) && fps > 0 && h('b', { dir: 'ltr' }, num(fps, 1), h('small', null, ' FPS')), h('span', null, say('last_session'))));
+}
+/** The key as the first page has it. From another page the press goes there first: what is checked before a start is
+ * read again, and the start is followed where it is shown. */
+function dockKey() {
+  const parts = playButton();
+  if (S.page === 'play') return parts;
+  // (A download is followed where it was asked for: here, only that there is one.)
+  if (S.down) return parts.slice(0, 1).map((b) => { b.className = 'play'; return b; });
+  const key = parts[0];
+  if (parts.length > 1 || key.disabled) return parts;
+  const start = !!key.querySelector('svg');
+  return [h('button', { type: 'button', class: 'play', 'data-focus': 'play', onclick: async () => {
+    await go('play');
+    // (Only if it can still be pressed there, now that the checks are read again.)
+    const there = $('play-slot')?.querySelector('.play');
+    if (start && there && !there.disabled && there.querySelector('svg')) await doPlay(false);
+  } }, [...key.childNodes])];
+}
+/** The launch bar alone, drawn again. */
+function drawDock() {
+  const old = $('dock');
+  if (!old) return;
+  const used = old.contains(document.activeElement) && document.activeElement.closest('[data-focus]')?.dataset.focus;
+  const next = dock();
+  old.replaceWith(next);
+  if (used) next.querySelector(`[data-focus="${CSS.escape(used)}"]`)?.focus({ preventScroll: true });
+  heat();
+}
+/** The word fills as far as the engine has measured, and no further. */
+function heat() {
+  const box = document.querySelector('.home'), e = S.engine, on = e.state === 'preparing' && !prep.after;
+  if (!box) return;
+  const part = e.percent ?? (e.total ? (100 * e.done) / e.total : 0);
+  box.classList.toggle('is-heating', on);
+  box.style.setProperty('--p', String(on ? (e.parts > 0 ? (Math.max(1, e.part) - 1 + part / 100) / e.parts * 100 : part) : 0));
 }
 
-// The five places of the bar, each with its drawing; the others are two presses away, under "more".
-const RAIL={play:'home',graphics:'monitor',performance:'gauge',mods:'cube',settings:'gear'};
-const MORE={more_library:['saves','achievements','storage','versions'],more_tools:['diag','pc','news','community']};
+/** The parts of the window, by name, in its bar. Each one is a group of pages, or one page. */
+const BAR = { play: 'nav_play', graphics: 'nav_graphics', performance: 'nav_performance', mods: 'nav_mods', saves: 'more_library', diag: 'more_tools', settings: 'nav_settings' };
+const groupOf = (page) => (page === 'play' ? 'play' : Object.keys(partPages).find((k) => partPages[k].includes(page)));
 function nav() {
   const news = S.update?.manifest.news?.[0];
-  // Away from the first page, its entry in the bar says that the engine is at work, the game open or a download going.
+  // Away from the first page, its name in the bar says that the engine is at work, the game open or a download going.
   const live = S.page !== 'play' && (working() || !!S.down);
-  const dots = { versions: Object.values(newer()).some(Boolean), news: news && cfg().news_seen !== news.id, play: live };
-  const root = $('nav');
-  const group = S.page === 'play' ? 'play' : Object.keys(garageGroups).find((k) => garageGroups[k].includes(S.page));
-  const name = (p) => (p === 'play' && live ? `${say('nav_play')}: ${playText().split(/(?<=\.)\s|(?<=。)/)[0]}` : say(`nav_${p}`));
-  const entry = (p, drawing = p) => h('button', { type: 'button', 'data-view': p, 'aria-label': name(p), title: name(p), 'aria-current': p === S.page || (RAIL[p] && p === group) ? 'page' : null,
-    // (Under "more" each entry is its own page; the bar's are a group's, and go back to where the group was.)
-    onclick: () => go(!RAIL[p] ? p : garageGroups[p]?.includes(S.page) ? S.page : garageGroups[p]?.find(pageThere) || p) }, icon(drawing), h('span', null, say(`nav_${p}`)), dots[p] && h('i', { class: `dot${p === 'play' && S.engine.state === 'preparing' ? ' busy' : ''}` }));
-  // The bar itself stays, drawn again in the background: its indicator slides from where it was, and an open list stays open.
-  if (!root.querySelector('.rail')) {
-    const pop = h('div', { class: 'vs-pop glass is-over', id: 'vs-more', hidden: true });
-    const key = h('button', { class: 'vs-menu glass', type: 'button', 'aria-controls': 'vs-more', 'aria-expanded': 'false', onclick: () => {
-      const show = pop.hidden;
-      pop.hidden = !show;
-      key.setAttribute('aria-expanded', String(show));
-      if (show) pop.querySelector('[aria-current=page]')?.focus({ preventScroll: true });
-    } });
-    root.replaceChildren(h('div', { class: 'rail glass is-rail', role: 'navigation' }, h('i', { class: 'tile', 'aria-hidden': 'true' })), h('div', { class: 'vs-flyout' }, key, pop));
-  }
-  const rail = root.querySelector('.rail'), key = root.querySelector('.vs-menu'), pop = root.querySelector('.vs-pop');
-  pop.setAttribute('aria-label', say('more_sections'));
-  const held = rail.contains(document.activeElement) && document.activeElement.dataset.view;
-  for (const old of rail.querySelectorAll('button, .rail-rule')) old.remove();
-  rail.append(...Object.keys(RAIL).map((p) => entry(p, RAIL[p])), h('i', { class: 'rail-rule', 'aria-hidden': 'true' }));
+  const dots = { saves: Object.values(newer()).some(Boolean), diag: news && cfg().news_seen !== news.id, play: live };
+  const root = $('nav'), group = groupOf(S.page);
+  const held = root.contains(document.activeElement) && document.activeElement.dataset.view;
+  const told = live && `${say('nav_play')}: ${playText().split(/(?<=\.)\s|(?<=。)/)[0]}`;
+  root.replaceChildren(h('div', { class: 'places' }, Object.keys(BAR).map((p) => h('button', { type: 'button', 'data-view': p, 'aria-label': p === 'play' && told || null, title: p === 'play' && told || null, 'aria-current': p === group ? 'page' : null,
+    onclick: () => go(p === group ? S.page : p === 'play' ? p : partPages[p].find(pageThere) || p) }, say(BAR[p]), dots[p] && h('i', { class: `dot${p === 'play' && S.engine.state === 'preparing' ? ' busy' : ''}` })))));
   // The keyboard stays on the entry it was on.
-  if (held) rail.querySelector(`[data-view="${held}"]`)?.focus({ preventScroll: true });
-  rail.setAttribute('data-at', RAIL[group] ? group : '');
-  const foot = $('more-foot');
-  if (foot) foot.hidden = false;
-  pop.replaceChildren(...[...Object.entries(MORE).map(([label, pages]) => h('div', { class: 'pop-col' }, h('h2', null, say(label)), pages.filter(pageThere).map((p) => entry(p)))), foot].filter(Boolean));
-  key.replaceChildren(...[icon('more'), (dots.versions || dots.news) && h('i', { class: 'dot' })].filter(Boolean));
-  key.setAttribute('aria-label', say('more_sections'));
-  key.setAttribute('title', say('more_sections'));
-  key.setAttribute('data-active', String(!RAIL[group]));
+  if (held) root.querySelector(`[data-view="${held}"]`)?.focus({ preventScroll: true });
   if ($('music-key')) { $('music-key').title = say('pro_music'); $('music-key').setAttribute('aria-label', say('pro_music')); }
   document.documentElement.dataset.vsPage = S.page;
-  window.SuspectStage?.page(S.page, group, nativeOn() ? 'native' : 'classic', gameOpen(), S.engine.state === 'preparing' && !prep.after);
+  window.SuspectStage?.page(S.page, gameOpen());
 }
 
 /** The window's own buttons and the program's version, in the language chosen. */
@@ -2524,20 +2497,14 @@ function titleBar() {
     $(id).title = say(key);
     $(id).setAttribute('aria-label', say(key));
   }
-  for (const [id, key] of [['btn-hyped', 'hy_github'], ['btn-suspect', 'hy_origin']]) {
-    if ($(id)) $(id).title = say(key);
-    $(id)?.setAttribute('aria-label', say(key));
-  }
   const version = String(S.boot?.version || '').replace(/^v/i, '').replace('-beta', ' Beta');
   $('tb-version').textContent = version;
   $('tb-version').title = `${say('v_launcher')} ${version}`;
   $('tb-version').onclick = () => go('versions');
-  if ($('intro-skip')) $('intro-skip').textContent = say('intro_skip');
 }
 
-
-// One panel of glass for every page: its group's title, the group's pages as tabs, and the page's own parts below.
-const garageGroups = {
+// One frame for every page but the first: the part's name and its pages on the side, and the page's own rows beside them.
+const partPages = {
  graphics: ['display','graphics','nvidia'], performance: ['hyped','performance','boost','bench'], mods:['mods'],
  saves:['saves','achievements','storage','versions'], diag:['diag','pc','news','community'], settings:['settings','controls','overlay','options','presets']
 };
@@ -2637,15 +2604,15 @@ function garageEditor(page){
  return h('div',{class:'quick-rows'},rows,note,h('div',{class:'g-actions'},btn(say('pro_apply'),apply,'primary'),reset));
 }
 function garage(page,parts){
- const group=Object.keys(garageGroups).find(k=>garageGroups[k].includes(page));
- const pages=garageGroups[group].filter(pageThere);
+ const group=Object.keys(partPages).find(k=>partPages[k].includes(page));
+ const pages=partPages[group].filter(pageThere);
  const title=group==='saves'?say('more_library'):group==='diag'?say('more_tools'):say('nav_'+group);
  const label=k=>({display:'tab_display',graphics:'tab_quality',nvidia:'tab_advanced',performance:'pro_tuning',settings:'tab_settings'})[k];
- const tabs=pages.length>1?h('nav',{class:'g-tabs','data-group':group,'aria-label':title},pages.map(k=>h('button',{type:'button','data-tab':k,'data-focus':`tab-${k}`,'aria-current':page===k?'page':null,onclick:()=>go(k)},say(label(k)||'nav_'+k)))):null;
+ const tabs=pages.length>1?h('nav',{class:'g-tabs','aria-label':title},pages.map(k=>h('button',{type:'button','data-tab':k,'data-focus':`tab-${k}`,'aria-current':page===k?'page':null,onclick:()=>go(k)},say(label(k)||'nav_'+k)))):null;
  // The card the page is about, and the way to all that is known of it.
  const card=['graphics','performance'].includes(group)&&engineCard();
- const heading=h('header',{class:'g-head'},h('h1',{class:'g-title'+(title.length>13?' long':'')},title),
-   card&&h('button',{type:'button',class:'g-context',title:say('nav_pc'),onclick:()=>go('pc')},gpuIcon(),h('span',null,card.name.replace(/^NVIDIA\s+(?=GeForce)/i,'')),chev()));
+ const heading=h('header',{class:'g-head'},h('h1',{class:'g-title'+(title.length>13?' long':'')},title));
+ const about=card&&h('button',{type:'button',class:'g-context',title:say('nav_pc'),onclick:()=>go('pc')},card.name.replace(/^NVIDIA\s+(?=GeForce)/i,''));
  const actions=parts[0]?.querySelector(':scope > .row-flex');
  const rest=parts.slice(1);
  const form=!classicOnly(page)&&(toml()?QUICK_OPTIONS[page]&&S.view:NEEDS_ENGINE.includes(page)&&S.boot.chosen);
@@ -2661,7 +2628,7 @@ function garage(page,parts){
    // What is Classic's is not news of SUSPECT NATIVE.
    const fresh=(toml()?[['options',say('nav_options'),say('news_options')],['achievements',say('nav_achievements'),say('news_achievements')],['pc',say('nav_pc'),say('news_pc')]]
      :[['graphics','PS5 Pro',say('pd_ps5-pro')],['nvidia','70%',say('v_70%')]]).filter(([p])=>!classicOnly(p));
-   if(fresh.length)content.prepend(h('div',{class:'g-news'},h('h2',null,'Suspect '+S.boot.base),
+   if(fresh.length)content.prepend(h('div',{class:'g-news'},h('h2',null,say('hy_engine_news')),
      ...fresh.map(([p,k,d])=>h('button',{type:'button',onclick:()=>go(p)},icon(p),h('span',null,h('strong',null,k),h('small',null,d)),h('i',{class:'vs-chevron'})))));
  }
  // "Reset" and "Apply" stay in sight at the foot of the panel, whatever the list is scrolled to.
@@ -2681,7 +2648,7 @@ function garage(page,parts){
    more.addEventListener('toggle',()=>key.setAttribute('aria-expanded',String(more.open)));
    keys.append(key);
  }
- return [h('section',{class:'g-inner'},heading,tabs,h('div',{class:'g-rule'}),content,keys&&h('footer',{class:'g-foot'},keys))];
+ return [h('section',{class:'g-inner'},heading,tabs,about,content,keys&&h('footer',{class:'g-foot'},keys))];
 }
 
 // ---- the launcher's music: a song of the player's own, from this PC. The launcher brings none. ----
@@ -2791,10 +2758,10 @@ async function initMusic(){
  audio.addEventListener('error',()=>{if(!url)return;audio.pause();render();toast(say('e_song_kind'),true)});
  // Drawn again as it opens: the language may be another by now.
  const show=open=>{if(open){key.title=say('pro_music');key.setAttribute('aria-label',key.title);render()}box.hidden=!open;key.setAttribute('aria-expanded',String(open))};
- // Opened, it takes the keyboard, and the list it was called from closes behind it.
+ // Opened, it takes the keyboard.
  key.addEventListener('click',()=>{show(box.hidden);if(!box.hidden)box.querySelector('button:not(:disabled),input')?.focus({preventScroll:true})});
  document.addEventListener('pointerdown',e=>{if(!key.contains(e.target)&&!box.contains(e.target))show(false)});
- document.addEventListener('keydown',e=>{if(e.key!=='Escape'||box.hidden)return;const back=box.contains(document.activeElement);show(false);if(back)document.querySelector('.vs-menu')?.focus({preventScroll:true})});
+ document.addEventListener('keydown',e=>{if(e.key!=='Escape'||box.hidden)return;const back=box.contains(document.activeElement);show(false);if(back)key.focus({preventScroll:true})});
  render();
  song=await attempt('music_song');
  render();
@@ -2812,13 +2779,13 @@ async function draw(top) {
   const used = main.contains(document.activeElement) && document.activeElement.closest('[data-focus]')?.dataset.focus;
   const at = top ? 0 : main.scrollTop;
   const innerAt=top?0:main.querySelector('.g-scroll')?.scrollTop||0;
-  const el = h('div', { class: 'page' }, page==='play' ? parts : garage(page,parts));
+  const el = h('div', { class: 'page' }, h('div', { class: 'view' }, page==='play' ? parts : garage(page,parts)), dock());
   if(gameOpen()) hushMusic();
   S.musicLit?.();
   if(page==='play' && !S.musicInit) initMusic();
-  if (!top) el.style.animation = 'none';
   const previous = !top && window.SuspectMotion.capture();
   main.replaceChildren(el);
+  heat();
   foldNotices();
   window.SuspectMotion.mount(main, previous);
   main.scrollTop = at;
@@ -2829,7 +2796,6 @@ async function draw(top) {
 }
 
 async function go(page) {
-  vsCloseMenus();
   if (S.draft && S.page !== page && !(await ask(say('pro_change'), { yes: say('pro_discard') }))) return;
   if (S.page !== page) { S.draft=null; S.advanced=false; S.nrFound=null; S.given=null; }
   // The same of the mods that no longer come, when it was in sight and not folded under another notice.
@@ -2847,18 +2813,15 @@ async function go(page) {
 }
 
 async function start() {
-  document.querySelector('.vs-mark').addEventListener('click',()=>go('play'));
+  $('brand').addEventListener('click',()=>go('play'));
   $('splash-text').textContent = say('loading');
   $('btn-min').addEventListener('click', () => win.minimize());
   $('btn-max').addEventListener('click', () => win.toggleMaximize());
   $('btn-close').addEventListener('click', () => win.close());
-  for (const which of ['hyped', 'suspect']) $(`btn-${which}`).addEventListener('click', () => attempt('open_link', { which }));
-  // The window in sight, with the keyboard, or neither: the scene behind the glass goes by it.
+  // The window in sight or not: nothing moves in one that is not.
   T.event.listen('window', ({ payload }) => window.SuspectStage?.windowState(payload));
   T.event.listen('engine', async ({ payload: p }) => {
     const old = S.engine;
-    // The way into the game is drawn with what the engine says, as it says it.
-    window.SuspectStage?.engine(p, S.page, !prep.after);
     // After the game is closed SUSPECT NATIVE goes on making pipelines ('compiling', then 'compiled'): a line says so
     // and nothing else changes. A new start stops that work by itself.
     if (p.state === 'compiling' || p.state === 'compiled') {
@@ -2871,15 +2834,12 @@ async function start() {
     if (p.state === 'preparing' || p.state === 'running') {
       if (p.state === 'running') hushMusic();
       S.engine = p;
-      // Often: only the button's part is drawn again.
-      if (S.page === 'play' && old.state === p.state && $('play-slot')) tellPrep();
+      // Often: only the launch bar's part is drawn again.
+      if (old.state === p.state && $('play-slot')) tellPrep();
       else if (S.page === 'play') draw();
-      else {
-        // VIrage's run is followed on its own page.
-        if (S.page === 'bench') virageTell();
-        // Elsewhere the bar says it, on the first page's entry.
-        if (old.state !== p.state) nav();
-      }
+      else { drawDock(); nav(); }
+      // VIrage's run is followed on its own page.
+      if (S.page === 'bench') virageTell();
       return;
     }
     const virage = !!S.vgRun;
@@ -2893,6 +2853,7 @@ async function start() {
     if (p.state === 'failed' && !(S.nativeFail && S.page === 'play')) toast(errorText(p.message), true);
     await reload(true);
     await refreshChecks();
+    S.latestSession = (await call('session_list').catch(() => null))?.[0] || S.latestSession;
     draw();
   });
   boostListen(T.event.listen);
@@ -2912,7 +2873,7 @@ async function start() {
     S.down = payload?.what === 'native' ? { ...payload, what: ENGINES.native, native: true } : payload;
     if (S.down) S.down.at = Date.now();
     if (was !== !!S.down && S.page === 'play') draw();
-    else if (was !== !!S.down && $('nav').querySelector('.rail')) nav();
+    else if (was !== !!S.down && $('dock')) { drawDock(); nav(); }
     tellDown();
     // A download that stands still sends nothing: its pace and its time left are taken away, not kept as they were.
     clearTimeout(S.downStale);
@@ -2933,10 +2894,8 @@ async function start() {
   window.SuspectStage?.apply(S.boot);
   await go('play');
   $('splash').classList.add('gone');
-  // The first page is drawn: only then is this version said to work (the program keeps it by this word) and the window
-  // shown, with the opening in it.
+  // The first page is drawn: only then is this version said to work (the program keeps it by this word) and the window shown.
   await attempt('ready');
-  window.SuspectStage?.intro(cfg().intro !== false && !gameOpen());
   // Opened by a start from a desktop shortcut or Steam: why, and the preparation it needs is started here, with its progress.
   S.quick = await attempt('quick_reason');
   if (S.quick === 'prepare_first') doPlay(false, true);

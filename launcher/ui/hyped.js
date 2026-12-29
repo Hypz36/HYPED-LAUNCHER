@@ -1,23 +1,31 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// HYPED MODE, a tab of Performance and a line of the first page: how far the engine in use is taken for more frames.
+// HYPED MODE, the keys of the first page and a page of Performance: how far the engine in use is taken for more frames.
 // What each level changes, and the way back, are the program's (`hyped.rs`); this page only says and asks.
 const HYPED = { view: null };
 
 /** The mode as the program has it; null without an engine it could be of. */
 async function hypedLook() {
   HYPED.view = nativeOn() || (S.boot?.chosen && toml()) ? await call('hyped_look').catch(() => null) : null;
+  hypedHeat();
   return HYPED.view;
+}
+
+/** The whole window takes the colour of the level in force (base.css). */
+function hypedHeat() {
+  document.documentElement.dataset.heat = HYPED.view?.level || 'off';
 }
 
 async function hypedSet(level) {
   const got = await attempt('hyped_set', { level });
-  if (got) {
-    HYPED.view = got;
-    // The options' pages read the file again.
-    S.view = null;
-    toast(say('saved'));
-  }
-  await draw();
+  if (!got) return draw();
+  HYPED.view = got;
+  // The options' pages read the file again.
+  S.view = null;
+  hypedHeat();
+  // On the first page only the keys are drawn again: the word is the same one, and is seen to stretch.
+  if (S.page === 'play' && $('heat')) $('heat').replaceChildren(...hypedKeys());
+  else await draw();
+  document.querySelector(`[data-focus="hyped-${level}"]`)?.focus({ preventScroll: true });
 }
 
 /** Frame generation, the same option as on NVIDIA's page: on is twice the frames, which every card that has it can do. */
@@ -38,16 +46,18 @@ async function hypedTest() {
   if ((await attempt('bench_new', { plan, rounds: 1 })) !== undefined) await go('bench');
 }
 
+/** What a level does, in the words of the engine in use. */
+const hypedAbout = (v, level) => say(level === 'max' && v.engine === 'native' ? 'hy_max_native_d' : `hy_${level}_d`);
+
 PAGES_TOOLS.hyped = async () => {
   const v = await hypedLook();
   if (!v) return [head('hyped'), h('div', { class: 'stack' }, panel(null, null, h('p', { class: 'note', style: 'margin-bottom:12px' }, say('opt_no_engine')), btn(say('go_versions'), () => go('versions'), 'primary')))];
   const off = v.running || gameBusy();
-  const about = (level) => say(level === 'max' && v.engine === 'native' ? 'hy_max_native_d' : `hy_${level}_d`);
   return [head('hyped'), h('div', { class: 'stack hy-page' },
     h('div', { class: 'hy-levels', role: 'radiogroup', 'aria-label': say('nav_hyped') }, v.levels.map((level) => h('button', {
       type: 'button', class: 'hy-level', role: 'radio', 'data-level': level, 'data-focus': `hyped-${level}`, 'aria-checked': String(v.level === level), disabled: off,
       onclick: () => v.level !== level && hypedSet(level),
-    }, h('b', null, say(`hy_${level}`)), h('span', null, about(level))))),
+    }, h('b', null, say(`hy_${level}`)), h('span', null, hypedAbout(v, level))))),
     h('p', { class: 'note' }, v.running ? say('e_running') : say('hy_back')),
     v.level !== 'off' && v.touched > 0 && h('p', { class: 'note hy-touched' }, say('hy_touched', num(v.touched))),
     panel(null, null, optionRow(say('o_frame_generation'), say('hy_frames_d'), h('input', { type: 'checkbox', class: 'switch', checked: v.frames !== 'off', disabled: off, 'data-focus': 'hyped-frames', onchange: (e) => hypedFrames(e.target.checked) })),
@@ -55,10 +65,16 @@ PAGES_TOOLS.hyped = async () => {
     v.switches.length > 0 && h('details', { class: 'hy-what' }, h('summary', null, say('hy_what')), h('ul', null, v.switches.map((name) => h('li', { class: 'path' }, `${name}=1`)))))];
 };
 
-/** One line of the first page: the mode in force, and the way to it. */
-function hypedKey() {
+/** The levels on the first page, and what the one in force does. */
+function hypedKeys() {
   const v = HYPED.view;
-  if (!v) return null;
-  return h('button', { type: 'button', class: `vs-hyped${v.level === 'off' ? '' : ' is-on'}`, 'data-focus': 'home-hyped', title: say('hyped_sub'), onclick: () => go('hyped') },
-    icon('hyped'), h('span', null, say('nav_hyped')), h('b', null, say(`hy_${v.level}`)));
+  // Without an engine there is nothing to heat: what comes first is said in its place.
+  if (!v) return [h('p', { class: 'heat-first' }, playText())];
+  const off = v.running || gameBusy();
+  return [h('h2', null, say('nav_hyped')),
+    h('div', { class: 'heat', role: 'radiogroup', 'aria-label': say('nav_hyped') }, v.levels.map((level) => h('button', {
+      type: 'button', role: 'radio', 'data-level': level, 'data-focus': `hyped-${level}`, 'aria-checked': String(v.level === level), disabled: off,
+      onclick: () => v.level !== level && hypedSet(level),
+    }, h('span', null, say(`hy_${level}`))))),
+    h('p', { class: 'heat-about' }, `${hypedAbout(v, v.level)} ${say('hy_back')}`)];
 }

@@ -2,7 +2,7 @@
 
 <h1 align="center">HYPED LAUNCHER</h1>
 
-<p align="center">A faster build of the <a href="https://github.com/DKSus17/Suspect">Suspect</a> launcher, with <b>HYPED MODE</b>: more FPS with one click, and back with one click.<br>
+<p align="center">More FPS with one click, and back with one click. A launcher that costs your PC nothing while it is open.<br>
 Windows 10 and 11, x64 · free and open source (GPL-3.0-or-later)</p>
 
 <p align="center"><b><a href="https://github.com/Hypz36/HYPED-LAUNCHER/releases/latest">Download</a></b> · <a href="#start">Start</a> · <a href="#hyped-mode">HYPED MODE</a> · <a href="#what-is-faster">What is faster</a> · <a href="#credits">Credits</a></p>
@@ -14,14 +14,14 @@ You need your own copy of the game (version 1.0.2.1). No game file is included o
 1. Download `HYPED-Launcher.exe` from [Releases](https://github.com/Hypz36/HYPED-LAUNCHER/releases/latest) and open it. It is not signed, so SmartScreen may warn. `SHA256SUMS.txt` has its checksum.
 2. **Settings → Game folder**: choose the folder that has `game_scarlett_master.exe`.
 3. **Library → Versions**: install an engine. **Classic** is for NVIDIA cards (GTX 16, RTX 20 or newer). **Native** also has code for AMD and Intel.
-4. **Performance → HYPED MODE**: choose Turbo or Max FPS.
-5. **Play**. The first start prepares the shaders and can take 30 minutes or more. That is normal, and it is once.
+4. On the first page, choose the **HYPED MODE**: Off, Turbo or Max FPS.
+5. **Play**. The key is on every page. The first start prepares the shaders and can take 30 minutes or more. That is normal, and it is once.
 
 Already using Suspect? HYPED LAUNCHER uses the same data folder (`%LOCALAPPDATA%\Suspect`), so your engines, caches, settings and saved games are there from the first start. Don't run both launchers at the same time.
 
 ## HYPED MODE
 
-<p align="center"><img src="docs/hyped-mode.webp" width="80%" alt="HYPED MODE"></p>
+<p align="center"><img src="docs/graphics.webp" width="80%" alt="The Graphics page in Max FPS"></p>
 
 | | What it does | Picture |
 | --- | --- | --- |
@@ -29,24 +29,24 @@ Already using Suspect? HYPED LAUNCHER uses the same data folder (`%LOCALAPPDATA%
 | **Turbo** (Classic) | Turns on 8 switches the engine has and leaves off. They do the same work with less waiting on the processor | No picture setting changes |
 | **Max FPS** (Classic and Native) | Turbo on Classic, plus a lower render size with DLSS or FSR, ray tracing at its least, fewer people and cars | Lighter |
 
-**Off** puts back every setting that was there before. What you changed by hand in between stays yours.
+The whole window takes the colour of the mode: red, orange, yellow. **Off** puts back every setting that was there before. What you changed by hand in between stays yours.
 
-**Turbo's gain has not been measured.** It depends on the PC. The page has a button that prepares four runs, without and with Turbo, on a route you drive, so you can see what it gives on yours. If Turbo causes trouble, choose **Off**.
+**Turbo's gain has not been measured.** It depends on the PC. **Performance → HYPED MODE** has a button that prepares four runs, without and with Turbo, on a route you drive, so you can see what it gives on yours. If Turbo causes trouble, choose **Off**.
 
 ## What is faster
 
-Measured against Suspect v3.1.1 on the same machine, one after the other (Linux, 2 processor cores, no graphics card). Your numbers will differ. The FPS in the game were **not** measured.
+Measured against Suspect v3.1.1, whose code this is built on, on the same machine and one after the other (Linux, 2 processor cores, no graphics card). With a graphics card the first difference is smaller. The FPS in the game were **not** measured.
 
-| | Suspect 3.1.1 | HYPED 1.0.0 |
+| | Suspect 3.1.1 | HYPED 1.1.0 |
 | --- | --- | --- |
+| First page on screen | 1.3 to 1.4 s | **0.2 s** |
+| Drawing while nobody touches the window | never stops | **none** |
+| Memory of the interface's scripts | 4.3 MB | **2.3 MB** |
 | Unpacking and checking an engine (337 MB ZIP) | 3.4 s | **1.4 s** |
-| First page on screen | 1131 ms | **775 ms** |
-| Memory of the interface's scripts | 4.3 MB | **2.4 MB** |
-| Drawing while the window is left alone | never stops | **stops after 20 s** |
 
+- The window is flat type and colour. There is no 3D scene, no blur and no glow, so the graphics card is the game's.
 - Downloads are checked while they arrive, not read again afterwards, and are unpacked on several cores.
 - Only the language in use is loaded.
-- The launcher gives the graphics card its memory back at every start of the game. Before, it did so only with Boost on.
 
 ## What stays the same
 
@@ -72,4 +72,4 @@ HYPED LAUNCHER is a modified version of [Suspect](https://github.com/DKSus17/Sus
 
 Everyone's credits and third-party licences are in [launcher/NOTICE.md](launcher/NOTICE.md) and [engine/NOTICE.md](engine/NOTICE.md). The licence is [GPL-3.0-or-later](LICENSE), without any warranty.
 
-This project is not made, sponsored or endorsed by the game's authors or publishers, nor by Suspect. The pictures above show the interface with sample data.
+This project is not made, sponsored or endorsed by the game's authors or publishers, nor by Suspect. The pictures above show the interface with sample data. Typefaces: [Anybody](https://github.com/Etcetera-Type-Co/Anybody) and [Sofia Sans](https://github.com/lettersoup/Sofia-Sans).

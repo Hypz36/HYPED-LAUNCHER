@@ -1693,7 +1693,7 @@ dependencies = [
 
 [[package]]
 name = "hyped-launcher"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "ed25519-dalek",
  "flate2",
