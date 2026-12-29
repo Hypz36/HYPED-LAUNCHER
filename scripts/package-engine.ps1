@@ -1,0 +1,167 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Makes Suspect-Classic-<version>.zip and SHA256SUMS.txt from a build-engine.ps1 folder, into
+# dist\engine\v<version>\ (or -Folder: an earlier package of the same version stays; or -OutDirectory, any
+# other folder). Third-party runtime files are taken from -RuntimeDlls and checked against pinned SHA-256s.
+# No mod is in it, and the launcher brings none. Builds nothing and publishes nothing.
+param(
+    [Parameter(Mandatory)][string]$Artifact,
+    # A folder with D3D12\D3D12Core.dll, SDL3.dll, fsr\ and xess\ (see engine\packaging\licenses\THIRD-PARTY.txt).
+    [Parameter(Mandatory)][string]$RuntimeDlls,
+    # A folder with dlss\ and streamline\ of NVIDIA's Streamline SDK, licences included. They go in the package as they
+    # are (NVIDIA's licence lets a program bring them), each checked against the pins of the launcher's nvfiles.rs.
+    # Without it the package brings none, and the player gives them to the launcher. Also dlssnr\fp8\nvngx_dlssnr.dll,
+    # NVIDIA's DLSS 5 model for RTX 50, as its RTX Remix 1.6.1 release has it.
+    [string]$NvidiaFiles,
+    [ValidatePattern('^[A-Za-z0-9.-]+$')][string]$Folder,
+    # Where the package goes instead of dist\engine\<folder>, such as a test folder outside the repository.
+    [string]$OutDirectory,
+    # The suspect-cache-2 of a PC that played the engine published last (see "The shaders players have" below).
+    [string]$LastCache,
+    # Meant: players make their shaders again with this engine.
+    [switch]$NewShaders,
+    # So many shaders at most may be made again where rules for single programs changed: seconds at the first start,
+    # not the half hour that the launcher warns of. The translator itself has to be the same.
+    [ValidateRange(0, 200)][int]$FewShaders = 0,
+    [switch]$Force
+)
+$ErrorActionPreference = 'Stop'
+Set-StrictMode -Version Latest
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+$repo = Split-Path -Parent $PSScriptRoot
+$engine = Join-Path $repo 'engine'
+$pinned = [ordered]@{
+    'D3D12\D3D12Core.dll' = '70a6d47d335b4a15180544c01a35b84474522a369dc582d85fe057313a3aeaa0'
+    'SDL3.dll' = '6cffcf8abea2d0368ac7685e1e9bdf02a4f8d02bc33f623801f5898de70c9aa1'
+    # The upscaler of NVIDIA cards without DLSS (GTX 16) and of a PC without NVIDIA's DLSS files.
+    'fsr\amd_fidelityfx_loader_dx12.dll' = 'e2191d3c0828be45eb8affd4e3ec0378f2293adc345b772a7170edcf3b021ecb'
+    'fsr\amd_fidelityfx_upscaler_dx12.dll' = 'aad4fccccb29084a655f9a4f9f613bd22c8c03fb4a0f8840148cc6543b4ccace'
+    # FSR frame generation (2x) on every card, NVIDIA's DLSS frame generation aside: same SDK build 4555.
+    'fsr\amd_fidelityfx_framegeneration_dx12.dll' = 'e6843252f58b0341a0d80f6a20bc0d840643ee95bc48c22cac08745344577bb6'
+    # Intel XeSS SDK 3.0.2: upscaling on every card, frame generation and its latency library.
+    'xess\libxess.dll' = '251659dd84a3e84de67c886a4186e01f3eca49b00641906fe38bb6b807e5d5b7'
+    'xess\libxess_fg.dll' = 'ec5e0c65e075570c6ede72618bb666d0be0c2e10b2ea9762c0fe8cb8e375ab27'
+    'xess\libxell.dll' = 'd2030dcd694fda8f2ec7e044b13e6db8f0b56d4ba9113a5efad334e3f3ded8c7'
+}
+function Get-Sha256([string]$Path) { (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash.ToLowerInvariant() }
+
+$info = Get-Content -LiteralPath (Join-Path $Artifact 'build-info.json') -Raw | ConvertFrom-Json
+$exe = Join-Path $Artifact 'suspect-classic.exe'
+if ($info.project -ne 'victory-suspect') { throw 'Not a Suspect build' }
+if ($info.sha256 -ne (Get-Sha256 $exe)) { throw 'suspect-classic.exe does not match its build-info.json' }
+if ($info.dirty) {
+    if ($info.version -notmatch '-') { throw 'A release is not packaged from a tree with uncommitted changes.' }
+    Write-Warning 'Built from a tree with uncommitted changes.'
+}
+
+if ($OutDirectory -and $Folder) { throw '-Folder and -OutDirectory both name the folder: give one' }
+$out = if ($OutDirectory) { $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OutDirectory) } else { Join-Path $repo "dist\engine\$(if ($Folder) { $Folder } else { "v$($info.version)" })" }
+$package = Join-Path $out 'package'
+if (Test-Path -LiteralPath $package) {
+    if (!$Force) { throw "$package exists (-Force makes it again)" }
+    Remove-Item -LiteralPath $package -Recurse -Force
+}
+New-Item -ItemType Directory -Force $package | Out-Null
+Copy-Item -LiteralPath $exe, (Join-Path $Artifact 'build-info.json') -Destination $package
+foreach ($rel in $pinned.Keys) {
+    $from = Join-Path $RuntimeDlls $rel
+    if (!(Test-Path -LiteralPath $from -PathType Leaf)) { throw "Missing: $from" }
+    $sha = Get-Sha256 $from
+    if ($sha -ne $pinned[$rel]) { throw "$rel SHA-256 $sha is not the pinned $($pinned[$rel])" }
+    $to = Join-Path $package $rel
+    New-Item -ItemType Directory -Force (Split-Path -Parent $to) | Out-Null
+    Copy-Item -LiteralPath $from -Destination $to
+}
+# NVIDIA's SDK files: the launcher's own list of them, so that what is brought is what it takes for complete.
+$nvidia = [ordered]@{}
+if ($NvidiaFiles) {
+    $list = [IO.File]::ReadAllText((Join-Path $repo 'launcher\src-tauri\src\nvfiles.rs'))
+    $list = [regex]::Match($list, '(?s)pub const FILES: &\[Pinned\] = &\[(.*?)\n\];').Groups[1].Value
+    foreach ($m in [regex]::Matches($list, 'pin\("[^"]+", "((?:dlss|streamline)/[A-Za-z0-9_.]+)", [\d_]+, "([0-9a-f]{64})"\)')) { $nvidia[$m.Groups[1].Value.Replace('/', '\')] = $m.Groups[2].Value }
+    if ($nvidia.Count -ne [regex]::Matches($list, 'pin\(').Count -or !$nvidia.Count) { throw 'The list of NVIDIA files in nvfiles.rs could not be read whole' }
+    # The DLSS 5 model goes where the engine looks first on RTX 50, not to the dlss folder of the launcher's pin.
+    $model = [regex]::Match([IO.File]::ReadAllText((Join-Path $repo 'launcher\src-tauri\src\nvfiles.rs')), '(?s)pub const EXTRA: .*?pin\("nvngx_dlssnr\.dll", "dlss/nvngx_dlssnr\.dll", [\d_]+, "([0-9a-f]{64})"\)')
+    if (!$model.Success) { throw 'The DLSS 5 model of nvfiles.rs could not be read' }
+    $nvidia['dlssnr\fp8\nvngx_dlssnr.dll'] = $model.Groups[1].Value
+    if (@($nvidia.Keys | Where-Object { $_ -like '*license*' }).Count -lt 3) { throw "NVIDIA's files do not go without their licences" }
+    # What the openNR build of that model has and the model has not (make-opennr-delta.py), by the launcher's pin of
+    # it: RTX 20, 30 and 40 need that build, and the launcher makes it on the player's PC from the two.
+    $delta = [regex]::Match([IO.File]::ReadAllText((Join-Path $repo 'launcher\src-tauri\src\nvfiles.rs')), 'pub const OPENNR_DELTA: [^\n]*?pin\("[^"]+", "(dlss-nr-compat/[A-Za-z0-9_.-]+)", [\d_]+, "([0-9a-f]{64})"\)')
+    if ($delta.Success) { $nvidia[$delta.Groups[1].Value.Replace('/', '\')] = $delta.Groups[2].Value }
+    foreach ($rel in $nvidia.Keys) {
+        $from = Join-Path $NvidiaFiles $rel
+        if (!(Test-Path -LiteralPath $from -PathType Leaf)) { throw "Missing: $from" }
+        $sha = Get-Sha256 $from
+        if ($sha -ne $nvidia[$rel]) { throw "$rel SHA-256 $sha is not the pinned $($nvidia[$rel])" }
+        $to = Join-Path $package $rel
+        New-Item -ItemType Directory -Force (Split-Path -Parent $to) | Out-Null
+        Copy-Item -LiteralPath $from -Destination $to
+    }
+}
+# discord-app-id.txt: the public id under which Discord shows what is played (the engine's discord.rs reads it).
+Copy-Item -LiteralPath (Join-Path $engine 'LICENSE'), (Join-Path $engine 'NOTICE.md'), (Join-Path $engine 'packaging\discord-app-id.txt') -Destination $package
+Copy-Item -Recurse -LiteralPath (Join-Path $engine 'packaging\licenses') -Destination $package
+# The credits of the programs this engine comes from, word for word (NOTICE.md names them).
+Copy-Item -LiteralPath (Join-Path $engine 'docs\upstream\CREDITS.md') -Destination (Join-Path $package 'licenses\UPSTREAM-CREDITS.md')
+Copy-Item -LiteralPath (Join-Path $engine 'docs\upstream\NOTICE-previous-engine.md') -Destination (Join-Path $package 'licenses\PREVIOUS-ENGINE-NOTICE.md')
+$thirdParty = Join-Path $package 'licenses\THIRD-PARTY.txt'
+# GPL-3.0, section 6: where the source of exactly this program is.
+[IO.File]::WriteAllText((Join-Path $package 'SOURCE.txt'), @"
+Suspect Classic $($info.version), commit $($info.commit)$(if ($info.dirty) { ' (with local changes: a test build, not for distribution)' })
+Licence: GPL-3.0-or-later (LICENSE, NOTICE.md).
+Source: the engine folder of the Suspect repository at that commit. Whoever gives you this
+program has to give you that source as well (GPL-3.0, section 6).
+"@)
+# The shaders players have. Before an update the launcher tells them whether theirs serve on, by a word: an engine
+# that goes on with the shaders of the one published before it has the same word, any other a new one.
+# scripts\shader-words.json has the engines published, the last one at the end. What the engine says of
+# itself (shader-key.ps1) tells a change at once, but not every change: only the cache of the last one, tried here
+# (check-shader-reuse.ps1), gives the same word.
+$key = & (Join-Path $PSScriptRoot 'shader-key.ps1') -Engine $package
+$last = @(Get-Content -LiteralPath (Join-Path $PSScriptRoot 'shader-words.json') -Raw | ConvertFrom-Json -AsHashtable) | Where-Object { $_ -and $_.version -ne $info.version } | Select-Object -Last 1
+$own = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData([Text.Encoding]::UTF8.GetBytes("$($info.version) $($key.shaders)"))).ToLowerInvariant()
+if (!$last) { $word, $shaders = $own, 'the first engine with a word' }
+else {
+    $tried, $few = $null, $false
+    if ($key.host -eq $last.host -and $key.shaders -ne $last.key) { $why = 'its translator is another' }
+    elseif (!$LastCache) { $why = "-LastCache was not given: the suspect-cache-2 of a PC that played $($last.version), to try it with" }
+    else {
+        $tried = @(& (Join-Path $PSScriptRoot 'check-shader-reuse.ps1') -Engine $package -Cache $LastCache)
+        $tried | ForEach-Object { Write-Host "  $_" }
+        $again = @($tried | Select-String -Pattern '^(?:SHADERS_TRANSLATED|PIPELINES_NEW)=(\d+)$' | ForEach-Object { [int]$_.Matches[0].Groups[1].Value })
+        $few = $FewShaders -and $again.Count -eq 2 -and ($again | Measure-Object -Maximum).Maximum -le $FewShaders
+        $why = "tried with $LastCache, it could not use all of it"
+    }
+    if ($tried -and $tried[-1] -eq 'REUSE=yes') { $word, $shaders = $last.shaders, "tried: players of $($last.version) keep theirs" }
+    elseif ($few) { $word, $shaders = $last.shaders, "tried: players of $($last.version) keep theirs but for $($again -join ' shaders and ') pipelines" }
+    elseif ($NewShaders) { $word, $shaders = $own, "players of $($last.version) make theirs again: $why" }
+    else { throw "With this engine the players of $($last.version) would make their shaders again, half an hour or more ($why). If that is meant, -NewShaders." }
+}
+$infoFile = Join-Path $package 'build-info.json'
+$all = Get-Content -LiteralPath $infoFile -Raw | ConvertFrom-Json -AsHashtable -DateKind String
+$all['shaders'] = $word
+[IO.File]::WriteAllText($infoFile, ($all | ConvertTo-Json))
+$files = @(Get-ChildItem -LiteralPath $package -Recurse -File)
+# Of NVIDIA, only what was checked above: never another build of the DLSS 5 model, such as openNR's.
+$banned = $files | Where-Object { $_.Name -match '^(nvngx_|sl\.|d3d12SDKLayers|game_)|\.(pdb|log|dmp|rpf|ps1|cmd)$' -and !$nvidia.Contains([IO.Path]::GetRelativePath($package, $_.FullName)) }
+if ($banned) { throw "Must not ship: $($banned.Name -join ', ')" }
+# The engine loads every .asi and .dll of its mods folder: the package brings none.
+if (Test-Path -LiteralPath (Join-Path $package 'mods')) { throw 'Must not ship: a mods folder' }
+$thirdPartyText = [IO.File]::ReadAllText($thirdParty)
+foreach ($m in [regex]::Matches($thirdPartyText, '[A-Za-z0-9.-]+-(?:LICENSE|license|NOTICE|files)\.(?:txt|md)')) {
+    if (!(Test-Path -LiteralPath (Join-Path $package "licenses\$($m.Value)") -PathType Leaf)) { throw "THIRD-PARTY.txt names $($m.Value), not in the package" }
+}
+$zip = Join-Path $out "Suspect-Classic-$($info.version).zip"
+if (Test-Path -LiteralPath $zip) { Remove-Item -LiteralPath $zip -Force }
+[IO.Compression.ZipFile]::CreateFromDirectory($package, $zip, [IO.Compression.CompressionLevel]::Optimal, $false)
+$sha = Get-Sha256 $zip
+$sums = "$sha  $(Split-Path -Leaf $zip)`n$($info.sha256)  suspect-classic.exe`n"
+[IO.File]::WriteAllText((Join-Path $out 'SHA256SUMS.txt'), $sums)
+Write-Output "FILES=$($files.Count)"
+Write-Output "NVIDIA_FILES=$($nvidia.Count)"
+Write-Output "ZIP=$zip"
+Write-Output "SIZE=$((Get-Item -LiteralPath $zip).Length)"
+Write-Output "SHA256=$sha"
+# `shaders` of the engine's entry in engine-release.json and in the signed manifest; once it is published, the
+# line goes at the end of scripts\shader-words.json.
+Write-Output "SHADERS=$word ($shaders)"
+Write-Output "SHADER_WORDS=$([ordered]@{ version = $info.version; shaders = $word; key = $key.shaders; host = $key.host } | ConvertTo-Json -Compress)"
