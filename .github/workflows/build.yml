@@ -47,36 +47,45 @@ jobs:
       - name: Build
         run: ./scripts/build-launcher.ps1
       - name: Open it
-        # The program itself, on a PC that never had it: its window has to come up, stay, and show its first page.
+        # The program itself, three times, the first on a PC that never had it: its first page has to be on the screen,
+        # which its colour tells (the red of HYPED MODE turned off), and it has to stay. A slow machine is given its time.
         run: |
-          $program = Start-Process dist/HYPED-Launcher.exe -PassThru
-          $title = ''
-          foreach ($i in 1..90) {
-            Start-Sleep 1
-            $program.Refresh()
-            if ($program.HasExited) { throw "It closed by itself ($($program.ExitCode))" }
-            $title = $program.MainWindowTitle
-            if ($title -eq 'HYPED LAUNCHER') { break }
-          }
-          Start-Sleep 8
-          $program.Refresh()
-          if ($program.HasExited) { throw "It closed by itself ($($program.ExitCode))" }
           Add-Type -AssemblyName System.Windows.Forms, System.Drawing
-          $area = [Windows.Forms.Screen]::PrimaryScreen.Bounds
-          $picture = New-Object Drawing.Bitmap $area.Width, $area.Height
-          [Drawing.Graphics]::FromImage($picture).CopyFromScreen($area.Location, [Drawing.Point]::Empty, $area.Size)
           New-Item -ItemType Directory -Force proof | Out-Null
-          $picture.Save((Join-Path $PWD 'proof/window.png'))
-          $program | Stop-Process -Force
-          if ($title -ne 'HYPED LAUNCHER') { throw "No window came up (its title: '$title')" }
-          # Its first page is drawn, and not an empty window: the red of HYPED MODE turned off is on the screen.
-          $hot = 0
-          foreach ($x in 0..79) { foreach ($y in 0..59) {
-            $c = $picture.GetPixel([int](($x + .5) * $area.Width / 80), [int](($y + .5) * $area.Height / 60))
-            if ([Math]::Abs($c.R - 242) + [Math]::Abs($c.G - 69) + [Math]::Abs($c.B - 45) -lt 40) { $hot++ }
-          } }
-          "The window came up, and $([Math]::Round($hot / 48)) % of the screen has its colour."
-          if ($hot -lt 240) { throw 'The window is there but its first page is not' }
+          $area = [Windows.Forms.Screen]::PrimaryScreen.Bounds
+          function Look {
+            $picture = New-Object Drawing.Bitmap $area.Width, $area.Height
+            $pen = [Drawing.Graphics]::FromImage($picture)
+            $pen.CopyFromScreen($area.Location, [Drawing.Point]::Empty, $area.Size)
+            $pen.Dispose()
+            $hot = 0
+            foreach ($x in 0..39) { foreach ($y in 0..29) {
+              $c = $picture.GetPixel([int](($x + .5) * $area.Width / 40), [int](($y + .5) * $area.Height / 30))
+              if ([Math]::Abs($c.R - 242) + [Math]::Abs($c.G - 69) + [Math]::Abs($c.B - 45) -lt 40) { $hot++ }
+            } }
+            $picture.Save((Join-Path $PWD "proof/window-$start.png"))
+            $picture.Dispose()
+            [Math]::Round($hot / 12)
+          }
+          foreach ($start in 1..3) {
+            $clock = [Diagnostics.Stopwatch]::StartNew()
+            $program = Start-Process dist/HYPED-Launcher.exe -PassThru
+            $share = 0
+            while ($share -lt 5 -and $clock.Elapsed.TotalSeconds -lt 120) {
+              Start-Sleep -Milliseconds 500
+              $program.Refresh()
+              if ($program.HasExited) { throw "Start ${start}: it closed by itself ($($program.ExitCode))" }
+              $share = Look
+            }
+            "Start ${start}: $share % of the screen has its colour after $([Math]::Round($clock.Elapsed.TotalSeconds, 1)) s (window: '$($program.MainWindowTitle)')"
+            if ($share -lt 5) { throw "Start ${start}: its first page did not come" }
+            Start-Sleep 5
+            $program.Refresh()
+            if ($program.HasExited) { throw "Start ${start}: it closed by itself ($($program.ExitCode))" }
+            if ((Look) -lt 5) { throw "Start ${start}: its first page went away" }
+            $program | Stop-Process -Force
+            Start-Sleep 3
+          }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
