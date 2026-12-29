@@ -33,7 +33,7 @@ async function open(query) {
   }
   const run = (name, source = text(name)) => vm.runInContext(source, context, { filename: name });
   run('mock.js');
-  for (const name of ['i18n.js', 'options.js', 'language.js', ...readdirSync(at('../ui/lang')).map((f) => `lang/${f}`), 'picture.js', 'settings.js', 'native-settings.js', 'share.js', 'import.js', 'tools.js', 'boost-words.js', 'boost.js', 'hyped-words.js', 'hyped.js', 'prepare.js']) run(`../ui/${name}`);
+  for (const name of ['i18n.js', 'options.js', 'language.js', ...readdirSync(at('../ui/lang')).map((f) => `lang/${f}`), 'picture.js', 'settings.js', 'native-settings.js', 'share.js', 'import.js', 'tools.js', 'boost-words.js', 'boost.js', 'hyped-words.js', 'hyped.js', 'prepare.js', 'guide.js']) run(`../ui/${name}`);
   // The window's own start needs its page; here each part is asked for by itself.
   run('../ui/app.js', `${text('../ui/app.js').split('\nstart().catch(')[0]}\nglobalThis.app = { NATIVE_PAGES, S, PAGES, ORDER, TOML_ONLY, TEXT, OPTION_TEXT, WORD_TEXT, REASON_TEXT, pageOf, pageThere, go, draw, reload, prep, prepareEnded, countTo, playText, playButton, doPlay, initMusic, applyLanguage, errorText, loadView, placeOf, offered, modeSize, dlss5ByItself, dropped, refreshChecks, checkUpdates };`);
   const missing = new Set();
@@ -1705,6 +1705,61 @@ const button = (label) => later.main.querySelectorAll('button').find((b) => b.te
   assert.equal(none.main.querySelectorAll('.bo-figure').filter((f) => f.textContent === none.words.bo_nodata[1]).length, 2, 'no figure is not a zero');
   // (The page asks again for as long as it is the one in sight.)
   for (const one of [off, w, none]) await one.go('pc');
+}
+// ---- the guide of the first start ----
+
+{
+  const press = (w, focus) => w.main.querySelectorAll('button').find((b) => b.getAttribute('data-focus') === focus).fire('click');
+  const guide = (w) => w.main.querySelector('#guide'), step = (w) => guide(w)?.querySelectorAll('[data-step]').find((b) => b.getAttribute('aria-current') === 'step')?.getAttribute('data-step');
+  const kept = (w) => w.S.boot.config.guide_seen === true;
+  // It comes by itself to who lacks something, and to nobody else.
+  let w = await open('?new&updates&engines');
+  w.use('en');
+  await w.go('play');
+  assert.equal(step(w), '1');
+  assert.ok(guide(w).textContent.includes('1.0.2.1') && guide(w).textContent.includes('RTX 3070'), 'what is needed, with this PC\'s own card');
+  await press(w, 'guide-next');
+  assert.equal(step(w), '2');
+  assert.ok(guide(w).textContent.includes('game_scarlett_master.exe'));
+  // A folder without the game is said, and the step stays; one with it is shown.
+  w.dialog.open = async () => 'D:\\nothing';
+  await press(w, 'guide-game');
+  assert.ok(step(w) === '2' && !w.S.boot.game_ok && w.document.getElementById('toasts').textContent.includes(w.words.e_no_game[0].slice(0, 20)));
+  await w.dropped(['D:\\Games\\Mine']);
+  assert.ok(w.S.boot.game_ok && guide(w).textContent.includes('D:\\Games\\Mine') && !w.S.given, 'dropped here it is the game\'s folder, not a mod');
+  await press(w, 'guide-next');
+  assert.equal(step(w), '3');
+  await press(w, 'guide-next');
+  assert.equal(step(w), '4');
+  assert.ok(!kept(w));
+  await press(w, 'guide-next');
+  assert.ok(!guide(w) && kept(w), 'finished, it does not come again by itself');
+  // Asked for, it is there again; skipped, it goes.
+  await press(w, 'guide');
+  assert.equal(step(w), '1');
+  await press(w, 'guide-skip');
+  assert.ok(!guide(w) && w.main.querySelector('.play'));
+  for (const query of ['?later&engines', '?later&engines=native', '?later&running']) {
+    w = await open(query);
+    await w.go('play');
+    assert.equal(guide(w), null, `${query}: everything is there`);
+  }
+  // Native is got from its step, and is then the one in use.
+  w = await open('?engines&nogame&nativeno=no_engine&offered&updates');
+  w.use('en');
+  await w.go('play');
+  await guide(w).querySelectorAll('[data-step]')[2].fire('click');
+  await press(w, 'guide-native');
+  assert.equal(w.S.engines.active, 'native');
+  assert.equal(step(w), '3', 'the guide stays where it was');
+  for (const lang of ['de', 'ar', 'ja']) {
+    w.use(lang);
+    for (const at of [0, 1, 2, 3]) {
+      await guide(w).querySelectorAll('[data-step]')[at].fire('click');
+      assert.ok(!/undefined|\[object|gd_/.test(guide(w).textContent), `${lang} ${at + 1}`);
+    }
+  }
+  assert.deepEqual([...w.missing].filter((k) => k !== 'undefined'), []);
 }
 // ---- HYPED MODE ----
 

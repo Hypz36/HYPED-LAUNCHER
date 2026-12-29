@@ -5,6 +5,8 @@
 **New look**
 - Its own design: flat colour that says the HYPED MODE (red, orange, yellow), a word that stretches with it, new icon and typefaces (Anybody and Sofia Sans).
 - HYPED MODE is chosen on the first page.
+- A guide for the first start: what is needed, where the game is, an engine, and what to expect. It comes by itself while something is missing, and is on the first page afterwards.
+- The game's folder is found from the folder above it, one further in, or its program. It can be dropped on the window.
 - PLAY, the engine and the last session are on every page.
 - The parts are named in a bar at the top. There is no hidden menu any more.
 - The engines are called Native and Classic.

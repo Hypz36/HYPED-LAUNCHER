@@ -492,11 +492,13 @@ async function backToStable() {
 
 async function chooseGame() {
   const path = await T.dialog.open({ directory: true });
-  if (path && (await attempt('set_game', { path })) !== undefined) {
-    await reload();
-    await refreshChecks();
-    draw();
-  }
+  if (path) await setGame(path);
+}
+async function setGame(path) {
+  if ((await attempt('set_game', { path })) === undefined) return;
+  await reload();
+  await refreshChecks();
+  await draw();
 }
 
 function playButton() {
@@ -821,6 +823,7 @@ const CLASSIC_WARNS = ['engine_files', 'driver_profile', 'menu', 'game_build'];
 
 PAGES.play = async () => {
   const b = S.boot;
+  guideOffer();
   if (!b.chosen) await runtimeBytes(recommended() || b.engine_online);
   const sessions = (await attempt('session_list')) || [];
   S.latestSession = sessions[0];
@@ -846,6 +849,7 @@ PAGES.play = async () => {
     S.quick && S.quick !== 'prepare_first' && h('div', { class: 'callout bad' }, h('span', null, say('quick_failed', errorText(S.quick)))),
     bad && h('div', { class: 'callout bad' }, h('span', null, say('play_safe_why', say(`end_${b.last_bad.outcome}`).toLowerCase())), h('div', { class: 'row-flex', style: 'flex-shrink:0' }, b.stable && btn(say('stable_go'), backToStable, 'quiet'), b.mods.mods.some((m) => m.on) && btn(say('clean_do'), () => doPlay(false, false, true), 'quiet'), btn(say('play_safe'), () => doPlay(true)))),
     ),homePlace()),
+    guidePanel(),
     h('div',{id:'vs-info',hidden:true},h('div',{class:'vs-info-inner'},
       h('button',{type:'button',class:'vs-back',onclick:()=>vsToggleInfo(false)},icon('next'),say('nav_play')),
       h('div', { class: 'cols dashboard' },
@@ -1085,6 +1089,7 @@ async function dropped(paths) {
   $('main').classList.remove('is-drop');
   if (!paths?.length || !S.boot) return;
   if (!$('modal').hidden || S.given?.adding) return toast(say('mo_later'), true, 5000);
+  if (await guideDropped(paths)) return;
   const turn = ++drops;
   if (!(await dlss5Dropped(paths)) && turn === drops) await modsGiven(paths);
 }
@@ -2402,7 +2407,7 @@ function vsHome(controls, warnings, place) {
   const word = (cls) => h('span', { class: cls, 'aria-hidden': 'true' }, 'HYPED');
   return h('section', { class: 'home' },
     h('h1', { class: 'word', 'aria-label': 'HYPED LAUNCHER' }, word(null), word('word-hot'), wind()),
-    h('div', { class: 'home-low' }, h('div', null, h('div', { id: 'heat' }, hypedKeys()), startOptions()),
+    h('div', { class: 'home-low' }, h('div', null, h('div', { id: 'heat' }, hypedKeys()), h('div', { class: 'home-links' }, startOptions(), !working() && h('button', { type: 'button', class: 'home-link', 'data-focus': 'guide', onclick: guideOpen }, say('gd_open')))),
       h('div', { class: 'home-side' }, warnings, controls, place)));
 }
 /** The cuts through the word: wedges in the colour behind it, from its left edge to a point. */

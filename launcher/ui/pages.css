@@ -63,8 +63,8 @@
 .vs-place bdi>span:last-child{flex:none;max-width:70%}
 .home .btn.quiet:not(.callout *,.vs-notice *){color:var(--ink);text-decoration-color:var(--ink-line)}
 .home .btn.quiet:not(.callout *,.vs-notice *):hover{text-decoration-color:var(--ink)}
-.vs-options{margin-top:8px;min-height:34px;font:var(--t-key);text-decoration:underline;text-decoration-color:var(--ink-line);text-decoration-thickness:2px;text-underline-offset:.26em}
-.vs-options:hover{text-decoration-color:var(--ink)}
+:is(.vs-options,.home-link){margin-top:8px;min-height:34px;font:var(--t-key);text-decoration:underline;text-decoration-color:var(--ink-line);text-decoration-thickness:2px;text-underline-offset:.26em}
+:is(.vs-options,.home-link):hover{text-decoration-color:var(--ink)}
 
 /* What is checked before playing, and the PC: over the first page, asked for in the launch bar */
 #vs-info{position:absolute;inset:0;overflow-y:auto;padding:26px 38px 34px;background:var(--iron);color:var(--glow);z-index:2}
@@ -73,6 +73,45 @@
 .vs-back svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:4;transform:scaleX(-1)}
 :root[dir=rtl] .vs-back svg{transform:none}
 #vs-info .cols{grid-template-columns:1.25fr 1fr 1fr;gap:44px}
+
+/* ── the way to the first game: the steps on the heat, what each one asks beside them ── */
+.page:has(#guide) .dock{display:none}
+.page:has(#guide) .view{bottom:0}
+.guide{position:absolute;inset:0;z-index:3;display:grid;grid-template-columns:minmax(330px,34%) minmax(0,1fr);color:var(--glow)}
+.gd-side{padding:44px 0 34px;background:var(--field);color:var(--ink)}
+.gd-side h2{padding-inline:38px 24px;font:900 44px/.98 var(--display);font-stretch:78%;letter-spacing:-.02em;text-wrap:balance}
+.gd-side ol{list-style:none;margin:34px 0 0;padding:0}
+.gd-side button{display:grid;grid-template-columns:34px minmax(0,1fr) auto;align-items:center;gap:10px;width:100%;min-height:62px;padding-inline:38px 28px;font:700 max(20px,var(--min))/1.15 var(--body);text-align:start;transition:background-color var(--quick)}
+.gd-side button b{font:900 26px/1 var(--display);font-stretch:80%}
+.gd-side button svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:3.4}
+.gd-side button:hover{background:#1e0d0b22}
+.gd-side button[aria-current]{background:var(--ink);color:var(--field)}
+.gd-side :focus-visible{outline-color:var(--ink);outline-offset:-6px}
+.gd-side button[aria-current]:focus-visible{outline-color:var(--field)}
+.gd-main{display:flex;flex-direction:column;min-height:0;background:var(--iron)}
+.gd-page{flex:1;min-height:0;overflow-y:auto;padding:46px 54px 30px;display:grid;gap:22px;align-content:start}
+.gd-page>*{max-width:720px}
+.gd-page h3{margin:0 0 4px;font:850 34px/1.05 var(--display);font-stretch:92%;letter-spacing:-.02em}
+.gd-page h3:focus{outline:none}
+.gd-page>p:not(.note){font:480 max(19px,var(--min))/1.45 var(--body);text-wrap:pretty}
+.gd-list.checks{gap:16px;margin:0}
+.gd-list.checks li{gap:14px;font:480 max(18px,var(--min))/1.42 var(--body);text-wrap:pretty}
+.gd-list.checks svg{width:21px;height:21px}
+.gd-list .btn.quiet{min-height:0;padding:0;margin-inline-start:6px}
+.gd-path{display:block;margin-top:3px}
+/* The folder as the player will see it, with the file to look for in it. */
+.gd-folder{position:relative;display:grid;width:430px;max-width:100%;margin-top:26px;padding:20px 24px 16px;gap:9px;background:var(--oxide-2)}
+.gd-folder::before{content:"";position:absolute;left:0;bottom:100%;width:150px;height:16px;background:var(--oxide-2);clip-path:polygon(0 0,86% 0,100% 100%,0 100%)}
+.gd-folder span{font:var(--t-key);color:var(--ash)}
+.gd-folder b{justify-self:start;padding:9px 13px;background:var(--field);color:var(--ink);font:700 max(16px,var(--min))/1 var(--mono)}
+.gd-folder i{padding-inline-start:13px;color:var(--ash-2);line-height:.6}
+.gd-engines .opt{min-height:88px}
+.gd-engines .opt .name{font:800 23px/1.1 var(--display);font-stretch:92%}
+.gd-engines .opt .hint{font:var(--t-body)}
+.gd-why{display:block}
+.gd-foot{flex:none;display:flex;align-items:center;gap:14px;padding:18px 54px;border-top:1px solid var(--line)}
+.gd-foot .btn:not(.quiet){min-width:130px;min-height:48px}
+.home-links{display:flex;flex-wrap:wrap;gap:0 26px}
 
 /* ═════════ THE OTHER PAGES: the places of a part on the side, what is chosen beside them ═════════ */
 .g-inner{position:absolute;inset:0;display:grid;grid-template:auto auto 1fr auto/250px minmax(0,1fr)}

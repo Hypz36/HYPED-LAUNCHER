@@ -11,11 +11,15 @@ You need your own copy of the game (version 1.0.2.1). No game file is included o
 
 ## Start
 
+<p align="center"><img src="docs/guide.webp" width="80%" alt="The guide of the first start: where your game is"></p>
+
 1. Download `HYPED-Launcher.exe` from [Releases](https://github.com/Hypz36/HYPED-LAUNCHER/releases/latest) and open it. It is not signed, so SmartScreen may warn. `SHA256SUMS.txt` has its checksum.
-2. **Settings → Game folder**: choose the folder that has `game_scarlett_master.exe`.
-3. **Library → Versions**: install an engine. **Classic** is for NVIDIA cards (GTX 16, RTX 20 or newer). **Native** also has code for AMD and Intel.
-4. On the first page, choose the **HYPED MODE**: Off, Turbo or Max FPS.
-5. **Play**. The key is on every page. The first start prepares the shaders and can take 30 minutes or more. That is normal, and it is once.
+2. The first time, a guide takes you through the rest:
+   - **What you need** — 64-bit Windows 10 or 11, your own copy of the game (1.0.2.1), and about 11 GB free for the engine and the shaders it makes.
+   - **Your game** — choose or drop the folder that has `game_scarlett_master.exe` in it. Nothing is copied or changed.
+   - **An engine** — **Classic** is for NVIDIA cards (GTX 16, RTX 20 or newer) and has Turbo. **Native** is for NVIDIA, AMD and Intel.
+   - **The first start** — it gets the shaders ready and can take 30 minutes or more. That is normal, and it is once.
+3. Choose the **HYPED MODE** and press **Play**, which is on every page.
 
 Already using Suspect? HYPED LAUNCHER uses the same data folder (`%LOCALAPPDATA%\Suspect`), so your engines, caches, settings and saved games are there from the first start. Don't run both launchers at the same time.
 

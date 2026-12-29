@@ -206,6 +206,8 @@ pub struct Config {
     pub import_seen: bool,
     /// That Suspect brings no mods any more was read, by who had those of an earlier launcher: once is enough.
     pub mods_told: bool,
+    /// The guide of the first start was finished or skipped: it no longer comes by itself.
+    pub guide_seen: bool,
     /// That Spotify Radio is to be uninstalled before the data folder gets its new name was read (`home/place.rs`).
     pub radio_told: bool,
     /// The keys of a PC were offered for Classic and answered (`carry.rs`): once is enough.
@@ -248,6 +250,7 @@ impl Default for Config {
             news_seen: String::new(),
             import_seen: false,
             mods_told: false,
+            guide_seen: false,
             radio_told: false,
             keys_told: false,
             native_controls: String::new(),
@@ -319,10 +322,16 @@ pub fn game_folder_ok(dir: &Path) -> bool {
 
 /// The folder with the game's program: the one picked or one directly inside it.
 pub fn game_folder_in(picked: &Path) -> Option<PathBuf> {
-    if game_folder_ok(picked) {
-        return Some(picked.to_path_buf());
+    // The game's own program, dropped on the window, is in its folder.
+    let picked = if picked.is_file() { picked.parent()? } else { picked };
+    // One further in was opened (the game's `data`, say): the one it is in, two up at most.
+    if let Some(found) = picked.ancestors().take(3).find(|p| game_folder_ok(p)) {
+        return Some(found.to_path_buf());
     }
-    std::fs::read_dir(picked).ok()?.flatten().map(|e| e.path()).find(|p| game_folder_ok(p))
+    let inside = |dir: &Path| -> Vec<PathBuf> { std::fs::read_dir(dir).into_iter().flatten().flatten().map(|e| e.path()).filter(|p| p.is_dir()).take(400).collect() };
+    let near = inside(picked);
+    // Or it is in the one chosen, or in one of those. (The nearest first.)
+    near.iter().find(|p| game_folder_ok(p)).cloned().or_else(|| near.iter().take(60).flat_map(|p| inside(p)).find(|p| game_folder_ok(p)))
 }
 
 #[cfg(test)]
@@ -462,6 +471,15 @@ mod tests {
         assert_eq!(game_folder_in(&s.0.root.join("pick")), None);
         std::fs::write(inside.join(GAME_EXE), "x").unwrap();
         assert_eq!(game_folder_in(&s.0.root.join("pick")), Some(inside.clone()));
-        assert_eq!(game_folder_in(&inside), Some(inside));
+        assert_eq!(game_folder_in(&inside), Some(inside.clone()));
+        // The game's program itself, a folder further in, and the one over the one chosen.
+        let deep = inside.join("data").join("audio");
+        std::fs::create_dir_all(&deep).unwrap();
+        for picked in [inside.join(GAME_EXE), inside.join("data"), deep] {
+            assert_eq!(game_folder_in(&picked), Some(inside.clone()), "{}", picked.display());
+        }
+        std::fs::create_dir_all(s.0.root.join("pick").join("other")).unwrap();
+        assert_eq!(game_folder_in(&s.0.root), Some(inside));
+        assert_eq!(game_folder_in(&s.0.root.join("nowhere")), None);
     }
 }

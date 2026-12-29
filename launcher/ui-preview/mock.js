@@ -251,6 +251,7 @@
     mfg_state: () => ({ installed: mfg, other: !mfg && q.has('rich') ? 'C:\\...\\versions\\v2.0.0\\mfg\\winmm.dll' : null, use_here: { 20: 'needed', 30: 'needed', 40: 'extra' }[series] || 'no' }), mfg_install: () => ({ file: 'MFGUnlocker.dll', settings: [], settings_failed: '' }), mfg_remove: () => ({ file: 'MFGUnlocker.dll', settings: [['graphics.fg_backend', 'auto']], settings_failed: '' }),
     // HYPED MODE (hyped.rs). ?hyped=turbo|max: it is on. ?hypedtouched: the player changed two of its options since.
     hyped_look: () => hypedView(), hyped_set: ({ level }) => { if (!hypedView().levels.includes(level)) throw `settings_value:${level}`; hypedLevel = level; return hypedView(); },
+    set_game: ({ path }) => { if (path.includes('nothing')) throw 'no_game'; return config.game_dir = path; },
     get_engines: engines, set_engine: ({ engine }) => { active = engine; return engines(); },
     // SUSPECT NATIVE's own options: a few of each page, as `native_settings.rs` answers them.
     native_options: () => nativeOptions(),

@@ -69,7 +69,14 @@ jobs:
           $picture.Save((Join-Path $PWD 'proof/window.png'))
           $program | Stop-Process -Force
           if ($title -ne 'HYPED LAUNCHER') { throw "No window came up (its title: '$title')" }
-          "The window came up."
+          # Its first page is drawn, and not an empty window: the red of HYPED MODE turned off is on the screen.
+          $hot = 0
+          foreach ($x in 0..79) { foreach ($y in 0..59) {
+            $c = $picture.GetPixel([int](($x + .5) * $area.Width / 80), [int](($y + .5) * $area.Height / 60))
+            if ([Math]::Abs($c.R - 242) + [Math]::Abs($c.G - 69) + [Math]::Abs($c.B - 45) -lt 40) { $hot++ }
+          } }
+          "The window came up, and $([Math]::Round($hot / 48)) % of the screen has its colour."
+          if ($hot -lt 240) { throw 'The window is there but its first page is not' }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
