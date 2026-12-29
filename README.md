@@ -2,7 +2,7 @@
 
 <h1 align="center">HYPED LAUNCHER</h1>
 
-<p align="center">More FPS with one click, and back with one click. A launcher that costs your PC nothing while it is open.<br>
+<p align="center">More FPS with one click, and back with one click. A launcher that draws nothing until you touch it.<br>
 Windows 10 and 11, x64 · free and open source (GPL-3.0-or-later)</p>
 
 <p align="center"><b><a href="https://github.com/Hypz36/HYPED-LAUNCHER/releases/latest">Download</a></b> · <a href="#start">Start</a> · <a href="#hyped-mode">HYPED MODE</a> · <a href="#what-is-faster">What is faster</a> · <a href="#credits">Credits</a></p>
