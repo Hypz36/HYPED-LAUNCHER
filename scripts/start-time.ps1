@@ -10,17 +10,18 @@ public static class Eye {
     var s = System.Windows.Forms.Screen.PrimaryScreen.Bounds;
     using (var p = new Bitmap(s.Width, s.Height, PixelFormat.Format32bppRgb)) {
       using (var g = Graphics.FromImage(p)) g.CopyFromScreen(0, 0, 0, 0, s.Size);
-      if (keep != null) p.Save(keep);
+      if (!String.IsNullOrEmpty(keep)) p.Save(keep);
       var d = p.LockBits(new Rectangle(0, 0, s.Width, s.Height), ImageLockMode.ReadOnly, PixelFormat.Format32bppRgb);
       var b = new byte[d.Stride * s.Height]; Marshal.Copy(d.Scan0, b, 0, b.Length); p.UnlockBits(d);
-      int red = 0, iron = 0, mid = 0, all = 0;
+      int red = 0, iron = 0, mid = 0, all = 0, white = 0;
       for (int y = 0; y < s.Height; y += 4) for (int x = 0; x < s.Width; x += 4) {
         int i = y * d.Stride + x * 4; all++;
         bool hot = Near(b, i, 242, 69, 45, 40);
         if (hot) { red++; if (Math.Abs(x - s.Width / 2) < 60 && Math.Abs(y - s.Height / 2) < 40) mid++; }
         if (Near(b, i, 44, 23, 21, 12)) iron++;
+        if (Near(b, i, 255, 255, 255, 12)) white++;
       }
-      return new[] { red * 1000 / all, iron * 1000 / all, mid };
+      return new[] { red * 1000 / all, iron * 1000 / all, mid, white * 1000 / all };
     }
   }
 }
@@ -34,9 +35,10 @@ function Start-One([string]$name, [string]$exe, [string]$kind, [int]$n) {
   Start-Sleep 2
   $clock = [Diagnostics.Stopwatch]::StartNew()
   $program = Start-Process $exe -PassThru
-  $some = $null; $page = $null
+  $some = $null; $page = $null; $seen = ''
   while ($null -eq $page -and $clock.ElapsedMilliseconds -lt 120000) {
     $look = [Eye]::Look($null); $now = $clock.ElapsedMilliseconds
+    if ($n -eq 1) { $now3 = '{0}/{1}/{2}/{3}' -f [Math]::Round($look[0] / 20), [Math]::Round($look[1] / 20), $look[2], [Math]::Round($look[3] / 20); if ($now3 -ne $seen) { Write-Host "  $name $kind at $now ms: red $($look[0]) dark $($look[1]) middle $($look[2]) white $($look[3])"; $seen = $now3 } }
     if ($null -eq $some -and ($look[0] -ge 50 -or $look[2] -ge 8)) { $some = $now; if ($n -eq 1) { [void][Eye]::Look("$PWD\proof\$name-$kind-some.png") } }
     if ($look[0] -ge 50 -and $look[1] -ge 150) { $page = $now }
   }

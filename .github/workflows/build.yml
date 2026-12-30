@@ -94,7 +94,7 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force old | Out-Null
           Invoke-WebRequest -UseBasicParsing https://github.com/Hypz36/HYPED-LAUNCHER/releases/download/v1.1.0/HYPED-Launcher.exe -OutFile old/HYPED-Launcher.exe
-          ./scripts/start-time.ps1 (Resolve-Path old/HYPED-Launcher.exe).Path (Resolve-Path dist/HYPED-Launcher.exe).Path
+          try { ./scripts/start-time.ps1 (Resolve-Path old/HYPED-Launcher.exe).Path (Resolve-Path dist/HYPED-Launcher.exe).Path } finally { Get-Process HYPED-Launcher -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 3 }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
