@@ -1799,7 +1799,7 @@ const button = (label) => later.main.querySelectorAll('button').find((b) => b.te
   await w.go('hyped');
   await w.main.querySelectorAll('.hy-level')[2].fire('click');
   const chosen = (w) => w.main.querySelector('.hy-chosen').querySelectorAll('div').map((d) => ['dt', 's', 'b'].map((t) => d.querySelector(t).textContent));
-  assert.equal(chosen(w).length, 8);
+  assert.equal(chosen(w).length, 9);
   assert.ok(chosen(w).every(([name, was, now]) => name && was && now && was !== now && !/[_.]/.test(name)), JSON.stringify(chosen(w)));
   await w.main.querySelectorAll('.hy-level')[1].fire('click');
   // Its test: one side goes without every switch and the other has them all, whatever is chosen.
