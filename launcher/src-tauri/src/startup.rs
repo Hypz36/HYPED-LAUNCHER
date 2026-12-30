@@ -185,6 +185,7 @@ pub(super) fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Erro
     if let Some(home) = &home {
         crate::boost::recover(home);
     }
+    crate::read_ahead();
     let config = app.config().app.windows.iter().find(|w| w.label == MAIN)
         .ok_or("missing launcher window configuration")?;
     let heat = home.as_ref().map_or(crate::hyped::OFF, crate::hyped::heat);

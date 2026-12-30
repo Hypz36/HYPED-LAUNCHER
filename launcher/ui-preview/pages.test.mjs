@@ -1763,6 +1763,34 @@ const button = (label) => later.main.querySelectorAll('button').find((b) => b.te
 }
 // ---- HYPED MODE ----
 
+// The first page waits for its checks once. Coming back to it they are asked again behind it, and it is drawn again only when they say something else.
+{
+  const w = await open('?later');
+  const html = w.document.documentElement;
+  const own = w.core.invoke;
+  let answer = () => {};
+  w.core.invoke = (name, args) => (name === 'get_checks' ? new Promise((done) => { answer = async (change) => done(change(await own(name, args))); }) : own(name, args));
+  const first = w.go('play');
+  await new Promise((r) => setTimeout(r, 20));
+  assert.ok(!html.dataset.vsPage && !w.main.querySelector('.home'), 'one field of colour until there is a page');
+  await answer((c) => c);
+  await first;
+  assert.ok(html.dataset.vsPage === 'play' && w.main.querySelector('.home'));
+  await w.go('mods');
+  await w.go('play');
+  const home = w.main.querySelector('.home');
+  assert.ok(home, 'there at once, with the checks still out');
+  await answer((c) => c);
+  await new Promise((r) => setTimeout(r, 20));
+  assert.equal(w.main.querySelector('.home'), home, 'nothing new: not drawn again');
+  await w.go('mods');
+  await w.go('play');
+  await answer(() => [{ code: 'gpu', level: 'block', value: 'x' }]);
+  await new Promise((r) => setTimeout(r, 20));
+  assert.equal(w.S.checks[0].level, 'block');
+  assert.ok(w.main.textContent.includes(w.playText()), 'what changed is said');
+}
+
 {
   const told = (w, name) => [...w.calls].filter(([c]) => c === name).map(([, args]) => JSON.parse(JSON.stringify(args)));
   const levels = (w) => w.main.querySelectorAll('.hy-level').map((b) => [b.getAttribute('data-level'), b.getAttribute('aria-checked')]);

@@ -13,6 +13,7 @@ mod component;
 mod cli;
 mod dialect;
 mod discord;
+mod early;
 mod elsewhere;
 mod engine;
 mod fast;
@@ -61,6 +62,7 @@ use home::{Config, Home};
 use serde::Serialize;
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, OnceLock};
+use std::time::Instant;
 use suspect_settings_core::pipeline::SystemCaps;
 use suspect_settings_core::toml::UnifiedDoc;
 use tauri::{AppHandle, Emitter, Manager};
@@ -371,7 +373,21 @@ const UI_LANGUAGES: [&str; 13] = [
 
 #[tauri::command]
 async fn boot(again: bool) -> Answer<Boot> {
-    off(move || boot_now(again)).await
+    off(move || BOOT.take().filter(|_| !again).unwrap_or_else(|| boot_now(again))).await
+}
+
+/// The first page's first two questions (`early.rs`).
+static BOOT: early::Early<Answer<Boot>> = early::Early::new();
+static CHECKS: early::Early<Answer<Vec<checks::Check>>> = early::Early::new();
+
+/// Answers them in a thread of its own, while the window is being made and its page loaded.
+fn read_ahead() {
+    let (boot, checks) = (BOOT.expect(), CHECKS.expect());
+    // (Without the thread nobody answers, and they are read when they are asked.)
+    let _ = std::thread::Builder::new().name("read-ahead".into()).spawn(move || {
+        let _ = boot.send((Instant::now(), boot_now(false)));
+        let _ = checks.send((Instant::now(), checks_now(false)));
+    });
 }
 
 /// Keeps the settings the window changed; unknown options and switches are left out.
@@ -419,28 +435,30 @@ async fn set_game(path: String) -> Answer<String> {
 
 #[tauri::command]
 async fn get_checks() -> Answer<Vec<checks::Check>> {
-    off(|| {
-        let home = Home::find()?;
-        let cfg = Config::load(&home);
-        let pc = pc(true);
-        let chosen = engine::chosen(&home, &cfg);
-        let start = engine::plan(&home, &cfg, &pc, &Extra::default()).ok();
-        let exe = chosen.as_ref().map(|c| home::engine_exe(&home.versions().join(&c.tag)));
-        // NVIDIA's files and the driver's profile are Classic's matters.
-        let native = native::active(&home, &cfg, &pc) == native::NATIVE;
-        let checked = |f: &checks::Facts| checks::checks_for(f, native);
-        Ok(checked(&checks::Facts {
-            driver_profile: exe.filter(|_| !native && pc.features.verdict == "ok").and_then(|e| profile_set(&e)),
-            pc: &pc,
-            running: engine::running_game(),
-            game_dir: &cfg.game_dir,
-            engine: chosen.as_ref(),
-            prepared: start.as_ref().filter(|s| s.dialect != Dialect::Toml).map(engine::prepared),
-            free_disk_gb: gpu::free_gb(&home.chosen_cache(&cfg)),
-            nvidia_missing: chosen.as_ref().filter(|_| !native).map_or(0, |c| nvfiles::state(&home.versions().join(&c.tag)).missing.len()),
-        }))
-    })
-    .await
+    off(|| CHECKS.take().unwrap_or_else(|| checks_now(true))).await
+}
+
+/// `again`: the PC's facts are read again too.
+fn checks_now(again: bool) -> Answer<Vec<checks::Check>> {
+    let home = Home::find()?;
+    let cfg = Config::load(&home);
+    let pc = pc(again);
+    let chosen = engine::chosen(&home, &cfg);
+    let start = engine::plan(&home, &cfg, &pc, &Extra::default()).ok();
+    let exe = chosen.as_ref().map(|c| home::engine_exe(&home.versions().join(&c.tag)));
+    // NVIDIA's files and the driver's profile are Classic's matters.
+    let native = native::active(&home, &cfg, &pc) == native::NATIVE;
+    let checked = |f: &checks::Facts| checks::checks_for(f, native);
+    Ok(checked(&checks::Facts {
+        driver_profile: exe.filter(|_| !native && pc.features.verdict == "ok").and_then(|e| profile_set(&e)),
+        pc: &pc,
+        running: engine::running_game(),
+        game_dir: &cfg.game_dir,
+        engine: chosen.as_ref(),
+        prepared: start.as_ref().filter(|s| s.dialect != Dialect::Toml).map(engine::prepared),
+        free_disk_gb: gpu::free_gb(&home.chosen_cache(&cfg)),
+        nvidia_missing: chosen.as_ref().filter(|_| !native).map_or(0, |c| nvfiles::state(&home.versions().join(&c.tag)).missing.len()),
+    }))
 }
 
 // ---- play ----

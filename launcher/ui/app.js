@@ -239,6 +239,7 @@ async function reload(again = false) {
 }
 async function refreshChecks() {
   S.checks = (await attempt('get_checks')) || [];
+  S.checked = true;
 }
 async function save(change) {
   change(cfg());
@@ -2811,8 +2812,13 @@ async function go(page) {
   S.page = page;
   // The game's menu may have written the file since.
   S.view = S.importAsked = null;
-  nav();
-  if (['play', 'nvidia', 'pc'].includes(page)) await refreshChecks();
+  // (Until there is a first page the window stays one field, as it opened.)
+  if (S.checked) nav();
+  if (page === 'play' && S.checked) {
+    // The checks ask the card and the driver: the page comes with what they last said, and again only if that changed.
+    const before = JSON.stringify(S.checks);
+    refreshChecks().then(() => S.page === 'play' && JSON.stringify(S.checks) !== before && draw());
+  } else if (['play', 'nvidia', 'pc'].includes(page)) await refreshChecks();
   if (page === 'mods') await reload();
   await draw(true);
 }
