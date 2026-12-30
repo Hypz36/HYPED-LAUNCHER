@@ -106,7 +106,7 @@
     const frames = native ? nativeValues.frame_generation || 'off' : rows.find((r) => r.id === 'graphics.fg_multiplier')?.value || 'off';
     const chosen = level !== 'max' ? [] : native
       ? [['draw_distance', '100%', '50%'], ['ray_tracing', 'on', 'off'], ['crowd_density', '100%', '50%'], ['traffic_density', '100%', '50%'], ['upscaler_mode', 'quality', 'performance']]
-      : [['graphics.latency_mode', 'reflex', 'reflex_boost'], ['graphics.upscaler_mode', 'quality', 'perf'], ['graphics.volumetrics_quality', 'default', 'low'], ['graphics.vram_limit', 'off', '85'], ['meta.console', 'series-x', 'series-s'],
+      : [['graphics.latency_mode', 'reflex', 'reflex_boost'], ['graphics.texture_detail', 'full', '1 level down'], ['graphics.upscaler_mode', 'quality', 'perf'], ['graphics.volumetrics_quality', 'default', 'low'], ['graphics.vram_limit', 'off', '85'], ['meta.console', 'series-x', 'series-s'],
         ['suspect.draw_scale', '100%', '50%'], ['suspect.fps_mode', 'off', 'max'], ['suspect.ray_tracing', 'full', 'off']];
     return { engine: native ? 'native' : 'classic', level, chosen, levels: native ? ['off', 'max'] : ['off', 'turbo', 'max'], changed: level === 'off' ? 0 : 8, touched: level !== 'off' && q.has('hypedtouched') ? 2 : 0, switches: native ? [] : switches, frames, running: q.has('running') };
   };

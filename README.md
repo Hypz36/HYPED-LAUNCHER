@@ -25,15 +25,17 @@ Already using Suspect? HYPED LAUNCHER uses the same data folder (`%LOCALAPPDATA%
 
 ## HYPED MODE
 
-<p align="center"><img src="docs/graphics.webp" width="80%" alt="The Graphics page in Max FPS"></p>
+<p align="center"><img src="docs/hyped.webp" width="80%" alt="Max FPS and what it changed on this PC"></p>
 
 | | What it does | Picture |
 | --- | --- | --- |
 | **Off** | Your own settings | Yours |
-| **Turbo** (Classic) | Turns on 8 switches the engine has and leaves off. They do the same work with less waiting on the processor | No picture setting changes |
-| **Max FPS** (Classic and Native) | Turbo on Classic, plus a lower render size with DLSS or FSR, ray tracing at its least, fewer people and cars | Lighter |
+| **Turbo** (Classic) | Turns on 8 switches the engine has and leaves off. They do the same work with less waiting on the processor. The game goes before other programs on the processor | No picture setting changes |
+| **Max FPS** (Classic and Native) | Turbo on Classic, plus a lighter picture **set for your PC**: a lower render size with DLSS or FSR, shorter distances, ray tracing at its least, fewer people and cars. A card with 8 GB or less also gets smaller textures and, on Classic, a cap on its memory and the lighter console profile | Lighter |
 
 The whole window takes the colour of the mode: red, orange, yellow. **Off** puts back every setting that was there before. What you changed by hand in between stays yours.
+
+Max FPS looks at your card, its memory, your screen and your processor, and shows each option it changed with the value it had. It uses the engine's own rules, for example no render size under 540 lines, and never makes an option heavier than you had it.
 
 **Turbo's gain has not been measured.** It depends on the PC. **Performance → HYPED MODE** has a button that prepares four runs, without and with Turbo, on a route you drive, so you can see what it gives on yours. If Turbo causes trouble, choose **Off**.
 
