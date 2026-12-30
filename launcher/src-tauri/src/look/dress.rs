@@ -221,7 +221,8 @@ fn read_code(b: &[u8], p: &Program) -> Code {
                 code.calls.entry(n).or_default().insert(i.near_branch64().wrapping_sub(p.base) as u32);
                 continue;
             }
-            if i.op_count() != 2 || !matches!(i.mnemonic(), Mnemonic::Mov | Mnemonic::Cmp) {
+            // (`or`: a colour to which how much of it covers is added as it is drawn)
+            if i.op_count() != 2 || !matches!(i.mnemonic(), Mnemonic::Mov | Mnemonic::Cmp | Mnemonic::Or) {
                 continue;
             }
             let size = match i.op1_kind() {
@@ -987,7 +988,8 @@ pub(super) mod tests {
         at.colours = code.len();
         code.extend([0xC7, 0x45, 0x10, 0x9A, 0xE2, 0xFF, 0xFF]);
         code.extend([0x66, 0xC7, 0x00, 0xF8, 0xFA, 0xC6, 0x40, 0x02, 0xFF]);
-        code.extend([0x81, 0xFA, 0x09, 0x17, 0x27, 0x00, 0xC3]);
+        code.extend([0x81, 0xFA, 0x09, 0x17, 0x27, 0x00]);
+        code.extend([0x81, 0xC9, 0x9A, 0xE2, 0xFF, 0x00, 0xC3]);
         functions.push((start, TEXT + code.len() as u32));
         // A number that only looks like one.
         let start = begin(&mut code);
@@ -1111,12 +1113,13 @@ pub(super) mod tests {
     fn everything_the_engine_shows_is_the_launchers() {
         let (before, at) = built();
         let (b, c) = dress(&before, &ico()).unwrap();
-        assert_eq!(c, Changes { colours: 9, words: 3, mark: true, first_box: true, window: true, icons: 1, version: true });
+        assert_eq!(c, Changes { colours: 10, words: 3, mark: true, first_box: true, window: true, icons: 1, version: true });
         assert_eq!(b.len(), before.len());
         // Whole, in two parts, and where one is compared.
         assert_eq!(b[at.colours + 3..at.colours + 7], [0xFF, 0x8A, 0x1F, 0xFF]);
         assert_eq!((&b[at.colours + 10..at.colours + 12], b[at.colours + 15]), (&[0xFF, 0xF1][..], 0xE8));
         assert_eq!(b[at.colours + 18..at.colours + 22], [0x2C, 0x17, 0x15, 0]);
+        assert_eq!(b[at.colours + 24..at.colours + 28], [0xFF, 0x8A, 0x1F, 0], "where what covers is added");
         assert_eq!(b[at.alone..at.alone + 6], before[at.alone..at.alone + 6], "a number, and no colour");
         // The first box: its letters, its ground, its bar.
         let said: Vec<u8> = at.box_letters.iter().map(|l| b[*l]).collect();
