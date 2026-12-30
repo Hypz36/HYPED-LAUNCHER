@@ -50,7 +50,15 @@ Measured against Suspect v3.1.1, whose code this is built on, on the same machin
 | Memory of the interface's scripts | 4.3 MB | **2.3 MB** |
 | Unpacking and checking an engine (337 MB ZIP) | 3.4 s | **1.4 s** |
 
+Version 1.2.0 against 1.1.0, nine starts of each on a Windows machine without a graphics card, the middle one:
+
+| | 1.1.0 | 1.2.0 |
+| --- | --- | --- |
+| Window on the screen | 0.5 s | **0.1 s** |
+| First page in it | 0.73 s | **0.63 s** |
+
 - The window is flat type and colour. There is no 3D scene, no blur and no glow, so the graphics card is the game's.
+- The window opens first, and your PC is read while its page loads.
 - Downloads are checked while they arrive, not read again afterwards, and are unpacked on several cores.
 - Only the language in use is loaded.
 

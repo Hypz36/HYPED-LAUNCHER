@@ -9,7 +9,7 @@
 - With Turbo or Max FPS, the game goes before other programs on the processor, and Windows does not slow it down to save power.
 
 **Faster**
-- The window is on the screen at once, in the colour of the HYPED MODE, instead of after a logo in a second hidden browser window.
+- The window is on the screen at once, in the colour of the HYPED MODE, instead of after a logo in a second hidden browser window: after 0.1 s and not 0.5 s on a Windows machine without a graphics card.
 - The PC is read while the window loads, not afterwards.
 - Coming back to the first page no longer waits for the card and the driver to be read again.
 
