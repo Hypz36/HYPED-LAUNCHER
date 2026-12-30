@@ -1794,6 +1794,14 @@ const button = (label) => later.main.querySelectorAll('button').find((b) => b.te
   assert.equal(told(w, 'hyped_set').length, 1);
   await w.go('play');
   assert.deepEqual([keys(w)[1], heat(w)], [['turbo', 'true'], 'turbo']);
+  assert.ok(!w.main.querySelector('.hy-chosen'), 'Turbo changes no option');
+  // Max FPS is not the same on every PC: what it changed on this one is said, by the names the options' pages have.
+  await w.go('hyped');
+  await w.main.querySelectorAll('.hy-level')[2].fire('click');
+  const chosen = (w) => w.main.querySelector('.hy-chosen').querySelectorAll('div').map((d) => ['dt', 's', 'b'].map((t) => d.querySelector(t).textContent));
+  assert.equal(chosen(w).length, 8);
+  assert.ok(chosen(w).every(([name, was, now]) => name && was && now && was !== now && !/[_.]/.test(name)), JSON.stringify(chosen(w)));
+  await w.main.querySelectorAll('.hy-level')[1].fire('click');
   // Its test: one side goes without every switch and the other has them all, whatever is chosen.
   await w.go('hyped');
   await w.main.querySelectorAll('button').find((b) => b.getAttribute('data-focus') === 'hyped-test').fire('click');
@@ -1806,8 +1814,9 @@ const button = (label) => later.main.querySelectorAll('button').find((b) => b.te
   w = await open('?later&engines=native&hyped=max&hypedtouched');
   await w.go('hyped');
   assert.deepEqual(levels(w), [['off', 'false'], ['max', 'true']]);
-  assert.ok(w.main.textContent.includes(w.words.hy_max_native_d[w.S.boot.config.lang === 'en' ? 0 : 1]) && !w.main.querySelector('.hy-what'));
+  assert.ok(w.main.textContent.includes(w.words.hy_max_native_d[w.S.boot.config.lang === 'en' ? 0 : 1]) && !w.main.querySelector('.hy-what .path'));
   assert.ok(w.main.querySelector('.hy-touched').textContent.includes('2'));
+  assert.ok(w.main.querySelector('.hy-chosen').querySelectorAll('div').every((d) => !d.querySelector('dt').textContent.includes('_')), 'Native’s own names');
   // A game that is open: nothing can be pressed.
   w = await open('?later&running');
   await w.go('hyped');

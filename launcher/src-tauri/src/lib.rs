@@ -16,6 +16,7 @@ mod discord;
 mod elsewhere;
 mod engine;
 mod fast;
+mod first;
 mod frametimes;
 mod fsr4xyz;
 mod optiscaler;
@@ -584,7 +585,15 @@ pub(crate) fn run_boosted(home: &Home, cfg: &Config, extra: &Extra, say: &dyn Fn
         };
         fine && !mods::held(home)
     };
-    boost::around(home, cfg, &pc, ready, say, tell, || run_once(home, cfg, extra, say))
+    // With HYPED MODE on the game goes first on the processor, from the moment there is one.
+    let hot = hyped::hot(home, &pc, native::active(home, cfg, &pc) == native::NATIVE);
+    let followed = |p: Progress| {
+        if hot && p.state == "running" {
+            first::follow(home);
+        }
+        say(p);
+    };
+    boost::around(home, cfg, &pc, ready, say, tell, || run_once(home, cfg, extra, &followed))
 }
 
 /// Whether a start would first run the shader preparation (`--play` without a console asks).
@@ -805,7 +814,12 @@ fn hyped_do(level: Option<&str>) -> Answer<hyped::Look> {
             component::idle()?;
             hyped::set(&home, &pc, native, level)
         }
-        None => hyped::look(&home, &pc, native),
+        None => {
+            if component::idle().is_ok() {
+                hyped::renew(&home, &pc, native);
+            }
+            hyped::look(&home, &pc, native)
+        }
     }
 }
 
@@ -1926,7 +1940,7 @@ fn open_folder(which: String) -> Answer<()> {
 /// The window drew its first page: this version works, the one before may go.
 #[tauri::command]
 async fn ready(window: tauri::WebviewWindow, failed: Option<bool>) {
-    if !startup::ready(&window, failed.unwrap_or(false)).await {
+    if !startup::ready(&window, failed.unwrap_or(false)) {
         return;
     }
     static ONCE: OnceLock<()> = OnceLock::new();

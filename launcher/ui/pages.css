@@ -216,6 +216,14 @@ tr.pick td:first-child{padding-inline-start:12px}
 .hy-level:disabled:not([aria-checked=true]){color:var(--ash-2)}
 .hy-touched{color:var(--warn)}
 .hy-what summary{display:inline-flex;font:var(--t-key);color:var(--ash)}
+.hy-chosen{margin:10px 0 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:2px 28px}
+.hy-chosen div{display:flex;gap:12px;align-items:baseline;justify-content:space-between;padding:5px 0;border-bottom:1px solid var(--oxide-2)}
+.hy-chosen dt{color:var(--ash)}
+.hy-chosen dd{margin:0;display:flex;gap:10px;white-space:nowrap}
+.hy-chosen dd>*{display:inline-block}
+.hy-chosen dd>*::first-letter{text-transform:uppercase}
+.hy-chosen s{color:var(--ash-2)}
+.hy-chosen b{color:var(--glow)}
 .hy-what ul{margin:8px 0 0;padding-inline-start:20px;display:grid;gap:3px}
 
 /* ── Boost ── */

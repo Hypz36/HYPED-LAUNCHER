@@ -49,8 +49,16 @@ async function hypedTest() {
 /** What a level does, in the words of the engine in use. */
 const hypedAbout = (v, level) => say(level === 'max' && v.engine === 'native' ? 'hy_max_native_d' : `hy_${level}_d`);
 
+/** What the level in force changed on this PC, option by option, with the word before: Max FPS is not the same on every PC. */
+function hypedChosen(v) {
+  const native = v.engine === 'native', word = (id, w) => (native ? nativeWord(id, w) || say('opt_games') : wordOf(optionById(id) || { id }, w));
+  return v.chosen?.length > 0 && h('details', { class: 'hy-what', open: true }, h('summary', null, say('hy_chosen')), h('dl', { class: 'hy-chosen' },
+    v.chosen.map(([id, was, now]) => h('div', null, h('dt', null, native ? nativeOption(id)[0] : nameOf(id)), h('dd', null, h('s', null, word(id, was)), h('b', null, word(id, now)))))));
+}
+
 PAGES_TOOLS.hyped = async () => {
   const v = await hypedLook();
+  if (v?.engine === 'classic' && v.chosen?.length) await loadView();
   if (!v) return [head('hyped'), h('div', { class: 'stack' }, panel(null, null, h('p', { class: 'note', style: 'margin-bottom:12px' }, say('opt_no_engine')), btn(say('go_versions'), () => go('versions'), 'primary')))];
   const off = v.running || gameBusy();
   return [head('hyped'), h('div', { class: 'stack hy-page' },
@@ -60,6 +68,7 @@ PAGES_TOOLS.hyped = async () => {
     }, h('b', null, say(`hy_${level}`)), h('span', null, hypedAbout(v, level))))),
     h('p', { class: 'note' }, v.running ? say('e_running') : say('hy_back')),
     v.level !== 'off' && v.touched > 0 && h('p', { class: 'note hy-touched' }, say('hy_touched', num(v.touched))),
+    hypedChosen(v),
     panel(null, null, optionRow(say('o_frame_generation'), say('hy_frames_d'), h('input', { type: 'checkbox', class: 'switch', checked: v.frames !== 'off', disabled: off, 'data-focus': 'hyped-frames', onchange: (e) => hypedFrames(e.target.checked) })),
       v.switches.length > 0 && optionRow(say('hy_test'), say('hy_test_d'), btn(say('hy_test_go'), hypedTest, '', { 'data-focus': 'hyped-test' }))),
     v.switches.length > 0 && h('details', { class: 'hy-what' }, h('summary', null, say('hy_what')), h('ul', null, v.switches.map((name) => h('li', { class: 'path' }, `${name}=1`)))))];

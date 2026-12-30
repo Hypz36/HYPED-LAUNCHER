@@ -49,6 +49,8 @@
 
 *,*::before,*::after{box-sizing:border-box}
 html,body{height:100%;margin:0;overflow:hidden;background:var(--iron)}
+/* Until the first page is there the window is what it opened as: one field in the colour of the level. */
+:root:not([data-vs-page]),:root:not([data-vs-page]) body{background:var(--field)}
 body{color:var(--glow);font:var(--t-body);user-select:none;-webkit-user-select:none;cursor:default;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
 h1,h2,h3,p,ul,ol,dl,dd,figure,fieldset{margin:0;padding:0;border:0;min-width:0}
 button,input,select,textarea{font:inherit;color:inherit;letter-spacing:inherit}
@@ -99,9 +101,9 @@ svg{flex:none}
 .win-buttons button:hover{background:var(--oxide-2)}
 .win-buttons .close:hover{background:var(--glow);color:var(--ink)}
 /* On the first page the bar lies on the heat itself. */
-:root[data-vs-page=play] .bar{background:var(--field);border-color:transparent}
-:root[data-vs-page=play] :is(.brand,.version,.places button,.bar-key,.win-buttons button){color:var(--ink)}
-:root[data-vs-page=play] .brand svg{fill:var(--ink)}
+:root:is([data-vs-page=play],:not([data-vs-page])) .bar{background:var(--field);border-color:transparent}
+:root:is([data-vs-page=play],:not([data-vs-page])) :is(.brand,.version,.places button,.bar-key,.win-buttons button){color:var(--ink)}
+:root:is([data-vs-page=play],:not([data-vs-page])) .brand svg{fill:var(--ink)}
 :root[data-vs-page=play] :is(.places button,.bar-key,.win-buttons button):hover{background:#1e0d0b22}
 :root[data-vs-page=play] .places button[aria-current=page]{background:var(--ink);color:var(--field)}
 :root[data-vs-page=play] .places .dot{background:var(--ink)}

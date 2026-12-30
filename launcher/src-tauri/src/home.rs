@@ -194,8 +194,6 @@ pub struct Config {
     pub backups_dir: String,
     pub check_updates: bool,
     pub close_to_game: bool,
-    /// The launcher's own logo before its window (`startup.rs`); `skip_intro` is the game's.
-    pub intro: bool,
     /// Less movement in the window, also where Windows itself asks for none.
     pub reduced_motion: bool,
     /// How much the window draws: "auto" (by this PC, `Boot::ui_light`), "full" or "light".
@@ -244,7 +242,6 @@ impl Default for Config {
             backups_dir: String::new(),
             check_updates: true,
             close_to_game: false,
-            intro: true,
             reduced_motion: false,
             ui_quality: "auto".into(),
             news_seen: String::new(),
@@ -372,8 +369,8 @@ mod tests {
         let later = Config::load(&s.0);
         later.save(&s.0).unwrap();
         assert!(later.lang == "es" && std::fs::read_to_string(s.0.config_file()).unwrap().contains("of_a_later_version"));
-        // (A file from before 3.0.0 has none of the window's own settings: the logo shows, and nothing is turned down.)
-        assert_eq!((later.intro, later.reduced_motion, later.ui_quality.as_str()), (true, false, "auto"));
+        // (A file from before 3.0.0 has none of the window's own settings: nothing is turned down. 1.1's switch for its logo is one of those that nobody reads any more.)
+        assert_eq!((later.reduced_motion, later.ui_quality.as_str()), (false, "auto"));
         std::fs::write(s.0.config_file(), "{ not json").unwrap();
         assert_eq!(Config::load(&s.0), Config::default());
         let kept = std::fs::read_dir(s.0.launcher()).unwrap().flatten().any(|e| e.file_name().to_string_lossy().contains("broken"));

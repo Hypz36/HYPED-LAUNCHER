@@ -4,7 +4,10 @@
 //! - `turbo` changes no picture setting. It turns on ways of the engine's own that do the same work with less of the
 //!   processor and that the engine leaves off ([`TURBO`]). The project that wrote them says they change no picture; how
 //!   much they give depends on the PC and nobody has published a measure, so the page offers to measure them here.
-//! - `max` is `turbo` and a cheaper picture: a lower render size, no ray tracing extras, fewer people and cars.
+//! - `max` is `turbo` and a cheaper picture: no ray tracing extras, fewer people and cars, and, by this PC, the render size,
+//!   the distances and what goes into the card's memory ([`fit`], from the engine's own rules in `adaptive.rs`).
+//!
+//! With either the game also goes first on the processor (`first.rs`).
 //!
 //! What was there before is kept, key by key. Going back restores a key only while it is still as this left it: what the
 //! player changed afterwards is theirs.
@@ -16,10 +19,11 @@
 use crate::gpu::Pc;
 use crate::home::{self, Home};
 use crate::settings::{self, Change, OVERRIDES};
-use crate::{engine, native_settings};
+use crate::{engine, native_settings, vram};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::path::PathBuf;
+use suspect_settings_core::adaptive::{self, Machine, Preference, Tier, LEAST_LINES};
 use suspect_settings_core::toml::{migrate_in_place, UnifiedDoc, UnifiedValue};
 
 pub const OFF: &str = "off";
@@ -46,9 +50,9 @@ pub const SWITCHES: [&str; 8] = [
     "SUSPECT_ASYNC_RESIDENT",
 ];
 
-/// What `max` asks of Classic, by the options' own words. FPS mode takes the cheaper reflections, mirrors and lamp shadows with it.
+/// What `max` asks of Classic on every PC, by the options' own words. FPS mode takes the cheaper reflections, mirrors and
+/// lamp shadows with it. The rest goes by the PC: [`fit`].
 const MAX_CLASSIC: &[(&str, &str)] = &[
-    ("graphics.upscaler_mode", "perf"),
     ("graphics.ray_reconstruction", "off"),
     ("graphics.rr_raw", "off"),
     ("graphics.rt_ultra", "off"),
@@ -61,16 +65,84 @@ const MAX_CLASSIC: &[(&str, &str)] = &[
 
 /// The same for Native: only options that its own menu has as tried.
 const MAX_NATIVE: &[(&str, &str)] = &[
-    ("upscaler_mode", "performance"),
     ("ray_reconstruction", "off"),
     ("rr_raw", "off"),
     ("reflex", "boost"),
     ("ray_tracing", "off"),
-    ("draw_distance", "80%"),
     ("motion_blur", "off"),
     ("crowd_density", "50%"),
     ("traffic_density", "50%"),
 ];
+
+/// The upscaler's modes from the fastest, as Classic and as Native say them (`None`: it has none), with the part of each
+/// side that is drawn.
+const MODES: [(&str, Option<&str>, f32); 7] = [
+    ("ultra-perf", Some("ultra performance"), 1.0 / 3.0),
+    ("perf", Some("performance"), 0.5),
+    ("balanced", Some("balanced"), 0.58),
+    ("quality", Some("quality"), 2.0 / 3.0),
+    ("70%", None, 0.7),
+    ("ultra-quality", Some("ultra quality"), 0.77),
+    ("native", Some("native"), 1.0),
+];
+/// The fastest mode falls apart in motion sooner than the others: only where it still draws this much, which is at 4K.
+const LEAST_LINES_ULTRA: f32 = 720.0;
+/// Under it the objects' distance does not go down any more (`own_fields.rs`), and only more small ones are left out.
+const NEAREST: &str = "50%";
+const TEXTURES: [&str; 3] = ["full", "1 level down", "2 levels down"];
+/// The part of the card's memory a card of 8 GB or less lets the game fill, as the engine's own profile for them.
+const FILL: &str = "85";
+
+/// What `max` asks of a PC beyond what it asks of all.
+#[derive(Debug, Clone, Copy, PartialEq)]
+struct Fit {
+    /// The place in [`MODES`].
+    mode: usize,
+    distance: &'static str,
+    /// The place in [`TEXTURES`].
+    textures: usize,
+    /// A card that fills: 8 GB or less.
+    small: bool,
+}
+
+/// By the engine's own rules (`adaptive.rs`): how many lines a picture needs, which card is how fast and what fits in it.
+/// They are starting points from the PC's facts, not measurements, as they say there.
+fn fit(pc: &Machine) -> Fit {
+    let tier = Tier::of(pc.vram_mb);
+    let drawn = |part: f32| part * pc.height as f32;
+    let least = |i: usize| if i == 0 { LEAST_LINES_ULTRA } else { LEAST_LINES };
+    let mode = match pc.height {
+        0 => 1,
+        _ => MODES.iter().enumerate().position(|(i, m)| drawn(m.2) >= least(i) - 0.5).unwrap_or(MODES.len() - 1),
+    };
+    // The faster the card, the more the processor is what holds it back: at the most frames the tuner's distance for the
+    // fastest play is the furthest, and never the whole one.
+    let said = adaptive::plan(pc, Preference::Competitive).advice.into_iter().find(|a| a.key == "draw_scale").map_or(NEAREST, |a| a.value);
+    let distance = if percent(said) <= 50 || (1..=12).contains(&pc.threads) { NEAREST } else { "60%" };
+    let textures = match tier {
+        // (A card nobody could ask keeps its textures.)
+        _ if pc.vram_mb == 0 => 0,
+        Tier::Essential => 2,
+        Tier::Performance | Tier::Balanced => 1,
+        _ => 0,
+    };
+    Fit { mode, distance, textures, small: tier <= Tier::Balanced && pc.vram_mb > 0 }
+}
+
+/// The round of [`fit`]'s rules: a `max` chosen by an earlier one is chosen again ([`renew`]).
+const ROUND: u32 = 2;
+
+fn percent(word: &str) -> u32 {
+    word.trim_end_matches('%').parse().unwrap_or(100)
+}
+
+/// `wanted` in place of `had`, unless the player already has something as light or lighter: `max` never adds work.
+fn lighter<'a>(had: &str, wanted: &'a str, weight: impl Fn(&str) -> Option<u32>) -> Option<&'a str> {
+    match (weight(had), weight(wanted)) {
+        (Some(had), Some(wanted)) if had <= wanted => None,
+        _ => Some(wanted),
+    }
+}
 
 /// What this changed in one engine's settings, and what was there. `before` and `after` are its keys as a settings
 /// file (Classic) or by their name (Native).
@@ -78,6 +150,8 @@ const MAX_NATIVE: &[(&str, &str)] = &[
 #[serde(default)]
 struct Done {
     level: String,
+    /// The round of rules it was chosen by ([`ROUND`]); none in a file of 1.0 and 1.1.
+    round: u32,
     keys: Vec<(String, String)>,
     before: String,
     after: String,
@@ -112,6 +186,8 @@ pub struct Look {
     pub level: String,
     /// The levels this engine has: Native has none of the switches.
     pub levels: &'static [&'static str],
+    /// The options it changed, by the name each engine has for them, with the word before and the one now.
+    pub chosen: Vec<(String, String, String)>,
     /// How many keys it changed, and how many of them the player has changed since.
     pub changed: usize,
     pub touched: usize,
@@ -145,7 +221,8 @@ fn undo(doc: &mut UnifiedDoc, done: &Done) {
 }
 
 /// `doc` at `level`, and what was changed for it.
-fn raise(home: &Home, doc: &mut UnifiedDoc, level: &str, rtx: bool) -> Result<Done, String> {
+fn raise(home: &Home, doc: &mut UnifiedDoc, level: &str, pc: &Pc) -> Result<Done, String> {
+    let rtx = rtx(pc);
     migrate_in_place(doc);
     let was = doc.clone();
     if level != OFF {
@@ -162,6 +239,7 @@ fn raise(home: &Home, doc: &mut UnifiedDoc, level: &str, rtx: bool) -> Result<Do
         if upscaler == "off" || (upscaler == "dlss" && !rtx) {
             changes.push(Change { id: "graphics.upscaler".into(), value: Some(if rtx { "dlss" } else { "fsr" }.into()) });
         }
+        changes.extend(fitted(doc, pc)?);
         settings::change_in(home, doc, &changes)?;
         migrate_in_place(doc);
     }
@@ -171,7 +249,39 @@ fn raise(home: &Home, doc: &mut UnifiedDoc, level: &str, rtx: bool) -> Result<Do
         settings::put(&mut before, &d.section, &d.key, d.before.as_ref());
         settings::put(&mut after, &d.section, &d.key, d.after.as_ref());
     }
-    Ok(Done { level: level.into(), keys: changed.into_iter().map(|d| (d.section, d.key)).collect(), before: before.to_toml(), after: after.to_toml(), ..Done::default() })
+    Ok(Done { level: level.into(), round: ROUND, keys: changed.into_iter().map(|d| (d.section, d.key)).collect(), before: before.to_toml(), after: after.to_toml(), ..Done::default() })
+}
+
+/// [`fit`] as Classic's options, for what is chosen in `doc` now.
+fn fitted(doc: &UnifiedDoc, pc: &Pc) -> Result<Vec<Change>, String> {
+    let word = |id: &str| settings::find(id).map(|d| d.read(doc)).ok_or_else(|| format!("settings_unknown:{id}"));
+    let card = pc.card.clone().unwrap_or_default();
+    let chosen = word("display.resolution")?;
+    let mut machine = vram::machine(pc, &card, Some(&chosen));
+    let small = fit(&machine).small;
+    // The lighter console for a card that fills, as Native starts them. Not on a wider screen: only the larger console's
+    // picture takes its shape by itself.
+    let wide = machine.width * 9 > machine.height * 20;
+    let light = small && !wide && machine.height > 0;
+    if light && chosen == "match_monitor" && machine.height > 1440 {
+        // (`run.rs`, `resolve_match_monitor`: the lighter console draws no more than this for a screen of 4K.)
+        (machine.width, machine.height) = (2560, 1440);
+    }
+    let fit = fit(&machine);
+    let mode = |w: &str| MODES.iter().position(|m| m.0 == w).map(|i| i as u32);
+    let textures = |w: &str| TEXTURES.iter().rev().position(|t| *t == w).map(|i| i as u32);
+    let mut out = Vec::new();
+    let mut ask = |id: &str, to: Option<&str>| out.extend(to.map(|to| Change { id: id.into(), value: Some(to.into()) }));
+    ask("graphics.upscaler_mode", lighter(&word("graphics.upscaler_mode")?, MODES[fit.mode].0, mode));
+    ask("suspect.draw_scale", lighter(&word("suspect.draw_scale")?, fit.distance, |w| Some(percent(w))));
+    ask("graphics.texture_detail", lighter(&word("graphics.texture_detail")?, TEXTURES[fit.textures], textures));
+    if fit.small && word("graphics.vram_limit")? == "off" {
+        ask("graphics.vram_limit", Some(FILL));
+    }
+    if light {
+        ask("meta.console", Some("series-s"));
+    }
+    Ok(out)
 }
 
 fn rtx(pc: &Pc) -> bool {
@@ -184,7 +294,7 @@ fn set_classic(home: &Home, pc: &Pc, to: &str) -> Result<(), String> {
     settings::edit(home, "hyped", |doc| {
         migrate_in_place(doc);
         undo(doc, &state.classic);
-        done = raise(home, doc, to, rtx(pc))?;
+        done = raise(home, doc, to, pc)?;
         Ok(())
     })?;
     state.classic = done;
@@ -209,11 +319,19 @@ fn set_native(home: &Home, pc: &Pc, to: &str) -> Result<(), String> {
     let mut done = Done::default();
     if to == MAX {
         let mut wanted: Vec<(&str, &str)> = MAX_NATIVE.to_vec();
+        let had = |key: &str| next.get(key).map(String::as_str).unwrap_or_default();
+        let resolution = had("resolution").replace([' ', '×'], "");
+        let fit = fit(&vram::machine(pc, &pc.native_card.clone().or_else(|| pc.card.clone()).unwrap_or_default(), Some(&resolution)));
+        let mode = |w: &str| MODES.iter().position(|m| m.1 == Some(w)).map(|i| i as u32);
+        let textures = |w: &str| TEXTURES.iter().rev().position(|t| *t == w).map(|i| i as u32);
+        wanted.extend(MODES[fit.mode].1.and_then(|to| lighter(had("upscaler_mode"), to, mode)).map(|to| ("upscaler_mode", to)));
+        wanted.extend(lighter(had("draw_distance"), fit.distance, |w| Some(percent(w))).map(|to| ("draw_distance", to)));
+        wanted.extend(lighter(had("texture_detail"), TEXTURES[fit.textures], textures).map(|to| ("texture_detail", to)));
         let upscaler = next.get("upscaler").map(String::as_str).unwrap_or_default();
         if matches!(upscaler, "" | "off") || (upscaler == "dlss" && !rtx(pc)) {
             wanted.push(("upscaler", if rtx(pc) { "dlss" } else { "fsr" }));
         }
-        done.level = MAX.into();
+        (done.level, done.round) = (MAX.into(), ROUND);
         // (What this card has no row for is left out.)
         for (key, word) in wanted {
             let Some(was) = next.get(key).filter(|was| was.as_str() != word).cloned() else { continue };
@@ -237,13 +355,48 @@ pub fn look(home: &Home, pc: &Pc, native: bool) -> Result<Look, String> {
         let (now, done) = (lines(home, pc)?, state.native);
         let touched = done.lines_after.iter().filter(|(k, v)| now.get(*k) != Some(*v)).count();
         let frames = now.get("frame_generation").filter(|v| !v.is_empty()).cloned().unwrap_or_else(|| OFF.into());
-        return Ok(Look { engine: "native", level: level(&done, done.lines_after.len(), touched).into(), levels: &[OFF, MAX], changed: done.lines_after.len(), touched, switches: Vec::new(), frames, running });
+        let chosen = done.lines_after.iter().map(|(k, v)| (k.clone(), done.lines_before.get(k).cloned().unwrap_or_default(), v.clone())).collect();
+        return Ok(Look { engine: "native", level: level(&done, done.lines_after.len(), touched).into(), levels: &[OFF, MAX], chosen, changed: done.lines_after.len(), touched, switches: Vec::new(), frames, running });
     }
     let doc = settings::load(&settings::path(home))?;
     let (done, after) = (&state.classic, settings::parse(&state.classic.after));
     let touched = done.keys.iter().filter(|(s, k)| doc.get(s, k) != after.get(s, k)).count();
     let frames = settings::find("graphics.fg_multiplier").map(|d| d.read(&doc)).unwrap_or_default();
-    Ok(Look { engine: "classic", level: level(done, done.keys.len(), touched).into(), levels: &[OFF, TURBO, MAX], changed: done.keys.len(), touched, switches: SWITCHES.to_vec(), frames, running })
+    Ok(Look { engine: "classic", level: level(done, done.keys.len(), touched).into(), levels: &[OFF, TURBO, MAX], chosen: chosen(done), changed: done.keys.len(), touched, switches: SWITCHES.to_vec(), frames, running })
+}
+
+/// The options `done` changed, with their words: what the engine's preset is called afterwards is no choice of this.
+fn chosen(done: &Done) -> Vec<(String, String, String)> {
+    let (before, after) = (settings::parse(&done.before), settings::parse(&done.after));
+    let ids: std::collections::BTreeSet<String> = done.keys.iter().filter(|(s, k)| s != OVERRIDES && (s.as_str(), k.as_str()) != ("meta", "profile")).map(|(s, k)| format!("{s}.{k}")).collect();
+    // (One written down as what it already was is no change.)
+    ids.into_iter().filter_map(|id| settings::find(&id).map(|d| (id, d.read(&before), d.read(&after)))).filter(|(_, was, now)| was != now).collect()
+}
+
+/// Max FPS chosen by an earlier version's rules is chosen again by these, once, and only while all of it is still as it was
+/// left: who changed an option of it since has a picture of their own.
+pub fn renew(home: &Home, pc: &Pc, native: bool) {
+    let state = load(home);
+    let done = if native { &state.native } else { &state.classic };
+    if done.level != MAX || done.round >= ROUND || pc.card.is_none() && pc.native_card.is_none() {
+        return;
+    }
+    if look(home, pc, native).is_ok_and(|l| l.level == MAX && l.touched == 0 && !l.running) {
+        // (One that cannot be written stays as it was, and is tried the next time.)
+        let _ = set(home, pc, native, MAX);
+    }
+}
+
+/// The level the window opens in, before its page has asked: what was last chosen for the engine in use.
+pub fn heat(home: &Home) -> &'static str {
+    let state = load(home);
+    let done = if home::Config::load(home).engine == crate::native::NATIVE { state.native } else { state.classic };
+    level(&done, 0, 0)
+}
+
+/// Whether a game started now is to go first (`first.rs`).
+pub fn hot(home: &Home, pc: &Pc, native: bool) -> bool {
+    look(home, pc, native).is_ok_and(|l| l.level != OFF)
 }
 
 pub fn set(home: &Home, pc: &Pc, native: bool, to: &str) -> Result<Look, String> {
@@ -311,6 +464,99 @@ mod tests {
         for (id, word) in MAX_CLASSIC {
             assert!(settings::find(id).unwrap_or_else(|| panic!("{id}")).value(word).is_some(), "{id} = {word}");
             assert!(settings::shown().any(|d| d.id() == *id), "{id} is on no page");
+        }
+    }
+
+    fn screen(name: &str, vram_mb: u64, (width, height): (u32, u32), threads: u32) -> Pc {
+        let mut pc = pc(Arch::Ampere);
+        pc.card = pc.card.map(|c| Card { name: format!("NVIDIA GeForce {name}"), vram_mb, budget_mb: vram_mb * 9 / 10, ..c });
+        Pc { width, height, threads, ..pc }
+    }
+
+    #[test]
+    fn max_goes_by_the_card_the_screen_and_the_processor() {
+        // The render size, the distance, the textures, and whether the card fills.
+        for (name, vram, size, threads, wanted) in [
+            ("GTX 1650", 3962, (1920, 1080), 8, ("perf", "50%", "2 levels down", true)),
+            ("RTX 3070", 8018, (1920, 1080), 12, ("perf", "50%", "1 level down", true)),
+            ("RTX 4070 SUPER", 12_072, (2560, 1440), 16, ("perf", "50%", "full", false)),
+            ("RTX 5070 Ti", 16_048, (3840, 2160), 24, ("ultra-perf", "50%", "full", false)),
+            ("RTX 4090", 24_142, (3840, 2160), 24, ("ultra-perf", "60%", "full", false)),
+            ("RTX 3060", 12_072, (1600, 900), 16, ("quality", "50%", "full", false)),
+            ("RTX 4090", 24_142, (0, 0), 0, ("perf", "60%", "full", false)),
+            ("", 0, (1280, 720), 0, ("ultra-quality", "50%", "full", false)),
+        ] {
+            let pc = screen(name, vram, size, threads);
+            let f = fit(&vram::machine(&pc, pc.card.as_ref().unwrap(), None));
+            assert_eq!((MODES[f.mode].0, f.distance, TEXTURES[f.textures], f.small), wanted, "{name} at {size:?}");
+        }
+        // Every word of it is one of the option's, for both engines.
+        for (classic, native, part) in MODES {
+            assert!(settings::find("graphics.upscaler_mode").unwrap().value(classic).is_some() && part <= 1.0, "{classic}");
+            assert!(native.is_none_or(|n| native_settings::view(&Scratch::new("hyped-modes").0, &pc(Arch::Ampere)).unwrap().rows.iter().any(|r| r.id == "upscaler_mode" && r.choices.iter().any(|c| c == n))), "{native:?}");
+        }
+        for (id, words) in [("suspect.draw_scale", &["50%", "60%"][..]), ("graphics.texture_detail", &TEXTURES), ("graphics.vram_limit", &[FILL]), ("meta.console", &["series-s"])] {
+            for w in words {
+                assert!(settings::find(id).unwrap().value(w).is_some(), "{id} = {w}");
+            }
+        }
+    }
+
+    #[test]
+    fn a_card_that_fills_gets_the_lighter_console_and_a_wide_screen_keeps_its_shape() {
+        for (vram, size, wanted) in [
+            (8018, (1920, 1080), ("series-s", "85", "perf")),
+            // The lighter console draws 1440 lines at most for a screen of 4K.
+            (8018, (3840, 2160), ("series-s", "85", "perf")),
+            (8018, (3440, 1440), ("series-x", "85", "perf")),
+            (16_048, (3840, 2160), ("series-x", "off", "ultra-perf")),
+        ] {
+            let s = with(&format!("hyped-console-{vram}-{}", size.0), "[graphics]\nupscaler_mode = \"quality\"\n");
+            let (home, pc) = (&s.0, screen("RTX 3070", vram, size, 12));
+            let seen = set(home, &pc, false, MAX).unwrap();
+            assert_eq!((word(home, "meta.console").as_str(), word(home, "graphics.vram_limit").as_str(), word(home, "graphics.upscaler_mode").as_str()), wanted, "{vram} MB at {size:?}");
+            // What it did is said, each option once and with the word before.
+            assert!(seen.chosen.contains(&("suspect.draw_scale".into(), "100%".into(), "50%".into())), "{:?}", seen.chosen);
+            assert!(seen.chosen.iter().all(|(id, was, now)| was != now && settings::find(id).is_some()), "{:?}", seen.chosen);
+            assert!(hot(home, &pc, false));
+            assert!(set(home, &pc, false, OFF).unwrap().chosen.is_empty() && !hot(home, &pc, false));
+            assert_eq!((word(home, "meta.console"), word(home, "graphics.vram_limit"), word(home, "suspect.draw_scale")), ("series-x".into(), "off".into(), "100%".into()));
+        }
+    }
+
+    #[test]
+    fn a_max_of_an_earlier_version_is_chosen_again_once_and_never_over_the_players_own() {
+        let s = with("hyped-renew", "[graphics]\nupscaler_mode = \"quality\"\n");
+        let (home, small, large) = (&s.0, screen("RTX 4080", 16_048, (1920, 1080), 16), screen("RTX 4080", 16_048, (3840, 2160), 16));
+        let older = || {
+            let mut state = load(home);
+            state.classic.round = 0;
+            save(home, &state).unwrap();
+        };
+        renew(home, &large, false);
+        assert_eq!(word(home, "graphics.upscaler_mode"), "quality", "nothing was chosen");
+        set(home, &small, false, MAX).unwrap();
+        renew(home, &large, false);
+        assert_eq!(word(home, "graphics.upscaler_mode"), "perf", "by the rules of today: left alone");
+        older();
+        renew(home, &large, false);
+        assert_eq!((word(home, "graphics.upscaler_mode").as_str(), load(home).classic.round), ("ultra-perf", ROUND));
+        older();
+        settings::edit(home, "change", |d| { d.set("suspect", "draw_scale", UnifiedValue::from("90%")); Ok(()) }).unwrap();
+        renew(home, &small, false);
+        assert_eq!((word(home, "graphics.upscaler_mode").as_str(), word(home, "suspect.draw_scale").as_str()), ("ultra-perf", "90%"));
+        // The way back is still to what the player had first.
+        set(home, &large, false, OFF).unwrap();
+        assert_eq!((word(home, "graphics.upscaler_mode").as_str(), word(home, "suspect.draw_scale").as_str()), ("quality", "90%"));
+    }
+
+    #[test]
+    fn max_never_adds_work_to_what_the_player_has() {
+        let s = with("hyped-lighter", "[graphics]\nupscaler_mode = \"ultra-perf\"\ntexture_detail = \"2 levels down\"\nvram_limit = \"70\"\n[suspect]\ndraw_scale = \"30%\"\n");
+        let home = &s.0;
+        set(home, &screen("RTX 3070", 8018, (1920, 1080), 12), false, MAX).unwrap();
+        for (id, own) in [("graphics.upscaler_mode", "ultra-perf"), ("graphics.texture_detail", "2 levels down"), ("graphics.vram_limit", "70"), ("suspect.draw_scale", "30%")] {
+            assert_eq!(word(home, id), own, "{id}");
         }
     }
 

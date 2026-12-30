@@ -1,5 +1,0 @@
-/* SPDX-License-Identifier: GPL-3.0-or-later */
-/* The mark, for the moment that WebView2 takes to load the window. */
-html,body{background:transparent!important;width:100%;height:100%;margin:0;overflow:hidden}
-body{display:grid;place-items:center;user-select:none}
-svg{width:84px;height:49px;fill:#f2452d;pointer-events:none}

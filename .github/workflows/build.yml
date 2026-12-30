@@ -48,7 +48,8 @@ jobs:
         run: ./scripts/build-launcher.ps1
       - name: Open it
         # The program itself, three times, the first on a PC that never had it: its first page has to be on the screen,
-        # which its colour tells (the red of HYPED MODE turned off), and it has to stay. A slow machine is given its time.
+        # which its colours tell (the red of HYPED MODE turned off, which the window has from the start, and the dark metal
+        # beside it, which only the page draws), and it has to stay. A slow machine is given its time.
         run: |
           Add-Type -AssemblyName System.Windows.Forms, System.Drawing
           New-Item -ItemType Directory -Force proof | Out-Null
@@ -58,14 +59,15 @@ jobs:
             $pen = [Drawing.Graphics]::FromImage($picture)
             $pen.CopyFromScreen($area.Location, [Drawing.Point]::Empty, $area.Size)
             $pen.Dispose()
-            $hot = 0
+            $hot = 0; $dark = 0
             foreach ($x in 0..39) { foreach ($y in 0..29) {
               $c = $picture.GetPixel([int](($x + .5) * $area.Width / 40), [int](($y + .5) * $area.Height / 30))
               if ([Math]::Abs($c.R - 242) + [Math]::Abs($c.G - 69) + [Math]::Abs($c.B - 45) -lt 40) { $hot++ }
+              if ([Math]::Abs($c.R - 44) + [Math]::Abs($c.G - 23) + [Math]::Abs($c.B - 21) -lt 12) { $dark++ }
             } }
             $picture.Save((Join-Path $PWD "proof/window-$start.png"))
             $picture.Dispose()
-            [Math]::Round($hot / 12)
+            [Math]::Min([Math]::Round($hot / 12), [Math]::Round($dark / 12))
           }
           foreach ($start in 1..3) {
             $clock = [Diagnostics.Stopwatch]::StartNew()
@@ -77,7 +79,7 @@ jobs:
               if ($program.HasExited) { throw "Start ${start}: it closed by itself ($($program.ExitCode))" }
               $share = Look
             }
-            "Start ${start}: $share % of the screen has its colour after $([Math]::Round($clock.Elapsed.TotalSeconds, 1)) s (window: '$($program.MainWindowTitle)')"
+            "Start ${start}: $share % of the screen has each of its colours after $([Math]::Round($clock.Elapsed.TotalSeconds, 1)) s (window: '$($program.MainWindowTitle)')"
             if ($share -lt 5) { throw "Start ${start}: its first page did not come" }
             Start-Sleep 5
             $program.Refresh()

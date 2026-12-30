@@ -722,6 +722,12 @@ pub fn busy() -> bool {
     BUSY.load(Ordering::SeqCst)
 }
 
+/// The number of the engine's program this launcher has going, once Windows lists it.
+pub(crate) fn game_id() -> Option<u32> {
+    let id = (*CHILD.lock().unwrap_or_else(|e| e.into_inner()))?;
+    processes().iter().any(|p| p.id == id && home::is_engine_name(&p.name)).then_some(id)
+}
+
 /// Ends a preparation (never the game).
 pub fn cancel() {
     CANCEL.store(true, Ordering::SeqCst);

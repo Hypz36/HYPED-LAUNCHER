@@ -18,8 +18,8 @@
   // what came from the earlier engine; ?before231: one whose automatic frame generator is FSR, not its own).
   const later = q.has('later');
   const config = { fsr4xyz_enabled: false, lang: q.has('nolang') ? '' : q.get('lang') || 'es', game_dir: q.has('new') || q.has('nogame') ? '' : 'D:\\Games\\Example', selected: '', channel: 'stable', picture: 'series-s', options: { upscaler: 'dlss', upscaler_mode: 'quality' }, vram: { profile: q.get('vram') || 'auto', guard: true, target_pct: 0, kept_mips_mb: 0, stream_budget_mb: 0, card_budget_mb: 0, inflate_cache_mb: 0 }, experiments: {}, skip_intro: true, measure: true, dred: false, backups_dir: '', check_updates: true, close_to_game: true, news_seen: '',
-    // The window's own: ?intro (its opening plays), ?still (reduced motion), ?ui=full|light (else automatic; ?nogpu: a PC the program calls light).
-    intro: q.has('intro'), reduced_motion: q.has('still'), ui_quality: q.get('ui') || 'auto' };
+    // The window's own: ?still (reduced motion), ?ui=full|light (else automatic; ?nogpu: a PC the program calls light).
+    reduced_motion: q.has('still'), ui_quality: q.get('ui') || 'auto' };
   const onoff = ['off', 'on'];
   // ?card=20|30|40|50 (?rtx50 too; 30 by default); ?uw: a 21:9 screen; ?dlc: an add-on package found; ?nr: the DLSS 5 model there;
   // ?opennr: the openNR build of it there and chosen (=off: there alone);
@@ -104,7 +104,11 @@
     const native = q.has('engines') && active === 'native', level = native && hypedLevel === 'turbo' ? 'off' : hypedLevel;
     const switches = ['HOST_OFFLOCK_PREP', 'SUBMIT_POST_OFFLOAD', 'ASYNC_METER', 'SHADOW_FAST_LOOKUP', 'COPY_MEMO', 'PLACED_BUFFER_FAST', 'BARRIERS_SORTED_RT', 'ASYNC_RESIDENT'].map((n) => `SUSPECT_${n}`);
     const frames = native ? nativeValues.frame_generation || 'off' : rows.find((r) => r.id === 'graphics.fg_multiplier')?.value || 'off';
-    return { engine: native ? 'native' : 'classic', level, levels: native ? ['off', 'max'] : ['off', 'turbo', 'max'], changed: level === 'off' ? 0 : 8, touched: level !== 'off' && q.has('hypedtouched') ? 2 : 0, switches: native ? [] : switches, frames, running: q.has('running') };
+    const chosen = level !== 'max' ? [] : native
+      ? [['draw_distance', '100%', '50%'], ['ray_tracing', 'on', 'off'], ['crowd_density', '100%', '50%'], ['traffic_density', '100%', '50%'], ['upscaler_mode', 'quality', 'performance']]
+      : [['graphics.latency_mode', 'reflex', 'reflex_boost'], ['graphics.upscaler_mode', 'quality', 'perf'], ['graphics.volumetrics_quality', 'default', 'low'], ['graphics.vram_limit', 'off', '85'], ['meta.console', 'series-x', 'series-s'],
+        ['suspect.draw_scale', '100%', '50%'], ['suspect.fps_mode', 'off', 'max'], ['suspect.ray_tracing', 'full', 'off']];
+    return { engine: native ? 'native' : 'classic', level, chosen, levels: native ? ['off', 'max'] : ['off', 'turbo', 'max'], changed: level === 'off' ? 0 : 8, touched: level !== 'off' && q.has('hypedtouched') ? 2 : 0, switches: native ? [] : switches, frames, running: q.has('running') };
   };
   // ---- suspect.toml ----
   const rows = structuredClone(window.PREVIEW_OPTIONS || []);

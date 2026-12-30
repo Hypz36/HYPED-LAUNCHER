@@ -549,6 +549,11 @@ fn game(home: &Home, starter_id: Option<u32>) -> Option<Held> {
     Held::of(id).filter(|held| held.file().is_some_and(|f| same_file(&f, &program)))
 }
 
+/// The number of Native's game, while it is open.
+pub(crate) fn game_id(home: &Home) -> Option<u32> {
+    game(home, None).map(|held| held.id())
+}
+
 /// Whether Native's game is open (this launcher may have been closed and opened again meanwhile).
 pub fn running() -> bool {
     Home::find().is_ok_and(|home| running_among(&home, &engine::processes()))

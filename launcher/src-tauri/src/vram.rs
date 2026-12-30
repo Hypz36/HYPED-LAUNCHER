@@ -4,7 +4,7 @@
 //! only. Anything that would change the picture (texture detail, ray tracing, render scale) is a
 //! suggestion the player applies, never something done behind their back.
 
-use crate::gpu::Pc;
+use crate::gpu::{Card, Pc, NVIDIA};
 use crate::home::VramChoice;
 use serde::Serialize;
 use std::collections::BTreeMap;
@@ -96,15 +96,20 @@ fn former(key: &'static str, value: &'static str) -> (&'static str, &'static str
     }
 }
 
+/// The PC with `card`, as the engine's own tuner takes it. `output`: the size chosen in this window, else the screen's.
+pub fn machine(pc: &Pc, card: &Card, output: Option<&str>) -> Machine {
+    let size = output.and_then(|o| o.split_once('x')).and_then(|(w, h)| Some((w.parse().ok()?, h.parse().ok()?)));
+    let (width, height) = size.unwrap_or((pc.width, pc.height));
+    let laptop = card.name.contains("Laptop") || card.name.contains("Max-Q");
+    Machine { gpu: card.name.clone(), nvidia: card.vendor == NVIDIA, vram_mb: card.vram_mb, budget_mb: card.budget_mb, laptop, on_battery: false, threads: pc.threads, width, height }
+}
+
 /// The game menu's Balanced profile for this PC (`adaptive.rs`, the same there and here), and the
 /// console profile of the class. `output`: the size chosen in this window, else the screen's.
 pub fn suggestion(pc: &Pc, output: Option<&str>) -> Suggestion {
     let (card, f) = (pc.card.clone().unwrap_or_default(), &pc.features);
-    let size = output.and_then(|o| o.split_once('x')).and_then(|(w, h)| Some((w.parse().ok()?, h.parse().ok()?)));
-    let (width, height) = size.unwrap_or((pc.width, pc.height));
-    let laptop = card.name.contains("Laptop") || card.name.contains("Max-Q");
-    let speed = adaptive::speed(&card.name, laptop);
-    let machine = Machine { gpu: card.name, nvidia: true, vram_mb: card.vram_mb, budget_mb: card.budget_mb, laptop, on_battery: false, threads: pc.threads, width, height };
+    let machine = Machine { nvidia: true, ..machine(pc, &card, output) };
+    let speed = adaptive::speed(&card.name, machine.laptop);
     let tier = Tier::effective(card.vram_mb, card.budget_mb).gigabytes();
     let works = |key: &str| match key {
         "ray_tracing" => f.ray_tracing,
