@@ -1,5 +1,18 @@
 # Changes
 
+## 1.2.0 (2026-12-30)
+
+**More FPS**
+- Max FPS is set for each PC. It chooses the render size, the draw distance, the textures and, for cards with 8 GB or less on Classic, the console profile and a cap on the card's memory, by the card, the screen and the processor. It never makes an option heavier than it was.
+- The HYPED MODE page lists what Max FPS changed on this PC, with the value before.
+- Max FPS chosen in 1.0 or 1.1 is chosen again once by the new rules, unless one of its options was changed by hand since.
+- With Turbo or Max FPS, the game goes before other programs on the processor, and Windows does not slow it down to save power.
+
+**Faster**
+- The window is on the screen at once, in the colour of the HYPED MODE, instead of after a logo in a second hidden browser window.
+- The PC is read while the window loads, not afterwards.
+- Coming back to the first page no longer waits for the card and the driver to be read again.
+
 ## 1.1.0 (2026-12-29)
 
 **New look**
