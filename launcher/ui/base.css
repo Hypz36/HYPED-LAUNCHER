@@ -43,6 +43,8 @@
 }
 :root[data-heat=turbo]{--field:#ff8a1f}
 :root[data-heat=max]{--field:#ffd52e}
+/* The blue of a small flame that burns all it is given. */
+:root[data-heat=low]{--field:#6cc9ff}
 :root.is-still{--quick:0ms;--move:0ms;--stretch:0ms}
 :root.is-contrast{--iron:#160a09;--oxide:#160a09;--oxide-2:#3a211e;--line:#e0bfb2;--line-2:#fff1e8;--ash:#fff1e8;--ash-2:#fff1e8;--ink-line:#1e0d0b}
 :root.is-suspended *,:root.is-suspended *::before,:root.is-suspended *::after{animation-play-state:paused!important;transition:none!important}

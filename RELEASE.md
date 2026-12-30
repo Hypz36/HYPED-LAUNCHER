@@ -1,14 +1,17 @@
-All about speed: Max FPS now fits your PC, and the launcher opens at once.
+**New: a 4 GB mode**, a low-end mode for graphics cards with only 4 GB of memory.
 
 **Download `HYPED-Launcher.exe` and open it.** It is not signed, so SmartScreen may warn. You need your own copy of the game (1.0.2.1).
 
-- **Max FPS is set for your PC.** It looks at your card, its memory, your screen and your processor, and chooses the render size, the draw distance and the textures for them. A card with 8 GB or less on Classic also gets the lighter console profile and a cap on its memory, so that it does not run full.
-- **You see what it did.** Performance → HYPED MODE lists every option it changed, with the value you had. Off puts them all back.
-- **The game goes first.** With Turbo or Max FPS on, your other programs wait for the game on the processor, not the other way round.
-- **The launcher opens at once.** The window is there after 0.1 s, not 0.5 s, on our Windows test machine. Coming back to the first page is quicker too.
+Choose **4 GB** on the first page and press Play. It works with both engines, Classic and Native.
 
-Had Max FPS on already? It is set again by the new rules the first time you open this version, unless you changed one of its options yourself.
+- **It gives up what takes the card's memory:** 1280x720 with DLSS or FSR, the smallest textures, no ray tracing, no generated frames, shorter distances, a quarter of the people and cars, and 30 FPS at most for an even pace.
+- **Even lighter:** one more step if it still stutters, under Performance → HYPED MODE.
+- **See if it fits:** on Classic, the same page shows how much of the card's memory your last game took.
+- **No 4 GB card? Try it anyway.** On a larger card, the game gets no more memory than a 4 GB card has.
+- **Off** puts every setting back as it was.
 
-We have not measured the FPS in the game: they depend on your PC. **Tell us yours**, before and after, with your card and processor, in the [issues](https://github.com/Hypz36/HYPED-LAUNCHER/issues). On Classic, Performance → HYPED MODE → Prepare the test compares with and without Turbo for you.
+**What to expect:** it looks clearly worse than on a larger card, and light in rooms can be wrong without ray tracing. New places can stutter at first while shaders and textures arrive. Close your browser before you play, and let Windows manage the page file.
+
+**We need you:** the settings were checked with the engine, but not yet played on a real 4 GB card. If you have one, tell us your card, your FPS and what the page says about the memory in the [issues](https://github.com/Hypz36/HYPED-LAUNCHER/issues). That is how we make it better.
 
 Your settings, engines, caches and saved games stay as they are.

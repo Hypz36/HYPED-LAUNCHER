@@ -1,5 +1,15 @@
 # Changes
 
+## 1.3.0 (2026-12-30)
+
+**New: the 4 GB mode**
+- A fourth level of HYPED MODE for cards with 4 GB of memory, on Classic and on Native: 1280x720 with DLSS or FSR, the smallest textures, the Series S profile, no structures for ray tracing, no generated frames, shorter distances, a quarter of the people and cars, and 30 FPS at most.
+- **Even lighter** for PCs on which it still stutters: drawn at 640x360, very few people and cars, simpler sun shadows.
+- A larger card is held to 4 GB, to try it without such a card. On Classic the engine then goes by 4 GB in all it does, with 3200 MB for the game, which is what Windows gives of a real one.
+- The page says how much of the card's memory the last game took on Classic, and what helps beside the settings.
+- The first page and the guide tell who has a 4 GB card that there is a mode for it.
+- Of Turbo's switches it leaves out the one that brings textures into the card beside the drawing, which needs room that such a card does not have.
+
 ## 1.2.0 (2026-12-30)
 
 **More FPS**

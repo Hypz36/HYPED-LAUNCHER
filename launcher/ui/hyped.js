@@ -15,6 +15,7 @@ function hypedHeat() {
   document.documentElement.dataset.heat = HYPED.view?.level || 'off';
 }
 
+/** `lighter` is the level for 4 GB with its second step. */
 async function hypedSet(level) {
   const got = await attempt('hyped_set', { level });
   if (!got) return draw();
@@ -47,7 +48,20 @@ async function hypedTest() {
 }
 
 /** What a level does, in the words of the engine in use. */
-const hypedAbout = (v, level) => say(level === 'max' && v.engine === 'native' ? 'hy_max_native_d' : `hy_${level}_d`);
+const hypedAbout = (v, level) => `${say(level === 'max' && v.engine === 'native' ? 'hy_max_native_d' : `hy_${level}_d`)}${level === 'low' && !v.small ? ` ${say('hy_low_held')}` : ''}`;
+
+/** The level for 4 GB: whether the last game stayed within the card, its second step, and what helps beside the options. */
+function hypedLow(v, off) {
+  if (v.level !== 'low') return null;
+  // Only Classic's games leave their figures here, and only one played since says anything of this.
+  const last = v.engine === 'classic' && S.latestSession?.id > v.since ? S.latestSession : null, m = last?.summary;
+  const pct = m?.vram_budget_mb ? Math.round((100 * m.vram_peak_mb) / m.vram_budget_mb) : 0;
+  const given = (v.engine === 'native' && S.boot.pc?.native_card || S.boot.pc?.card)?.budget_mb;
+  return h('div', { class: 'hy-low' },
+    pct > 0 && h('div', { class: 'm-memory' }, h('div', { class: 'spread note num' }, h('span', null, `${say('last_session')}: ${say('d_memory', num(m.vram_peak_mb), num(m.vram_budget_mb), pct)}`), stateText({ ok: 'ok', tight: 'warn', over: 'bad' }[last.vram_state] || '', say(`mem_${last.vram_state}`))), h('div', { class: `meter ${last.vram_state}` }, h('i', { style: `width:${Math.min(100, pct)}%` }))),
+    optionRow(say('hy_low_more'), say('hy_low_more_d'), h('input', { type: 'checkbox', class: 'switch', checked: v.lighter, disabled: off, 'data-focus': 'hyped-lighter', onchange: (e) => hypedSet(e.target.checked ? 'lighter' : 'low') })),
+    v.small && [h('h3', null, say('hy_low_tips')), h('ul', { class: 'hy-tips' }, given > 0 && h('li', null, say('hy_low_t1', gb(given))), h('li', null, say('hy_low_t2')), h('li', null, say('hy_low_t3')))]);
+}
 
 /** What the level in force changed on this PC, option by option, with the word before: Max FPS is not the same on every PC. */
 function hypedChosen(v) {
@@ -68,8 +82,9 @@ PAGES_TOOLS.hyped = async () => {
     }, h('b', null, say(`hy_${level}`)), h('span', null, hypedAbout(v, level))))),
     h('p', { class: 'note' }, v.running ? say('e_running') : say('hy_back')),
     v.level !== 'off' && v.touched > 0 && h('p', { class: 'note hy-touched' }, say('hy_touched', num(v.touched))),
+    hypedLow(v, off),
     hypedChosen(v),
-    panel(null, null, optionRow(say('o_frame_generation'), say('hy_frames_d'), h('input', { type: 'checkbox', class: 'switch', checked: v.frames !== 'off', disabled: off, 'data-focus': 'hyped-frames', onchange: (e) => hypedFrames(e.target.checked) })),
+    panel(null, null, optionRow(say('o_frame_generation'), say(v.level === 'low' ? 'hy_low_frames' : 'hy_frames_d'), h('input', { type: 'checkbox', class: 'switch', checked: v.frames !== 'off', disabled: off, 'data-focus': 'hyped-frames', onchange: (e) => hypedFrames(e.target.checked) })),
       v.switches.length > 0 && optionRow(say('hy_test'), say('hy_test_d'), btn(say('hy_test_go'), hypedTest, '', { 'data-focus': 'hyped-test' }))),
     v.switches.length > 0 && h('details', { class: 'hy-what' }, h('summary', null, say('hy_what')), h('ul', null, v.switches.map((name) => h('li', { class: 'path' }, `${name}=1`)))))];
 };
@@ -85,5 +100,5 @@ function hypedKeys() {
       type: 'button', role: 'radio', 'data-level': level, 'data-focus': `hyped-${level}`, 'aria-checked': String(v.level === level), disabled: off,
       onclick: () => v.level !== level && hypedSet(level),
     }, h('span', null, say(`hy_${level}`))))),
-    h('p', { class: 'heat-about' }, `${hypedAbout(v, v.level)} ${say('hy_back')}`)];
+    h('p', { class: 'heat-about' }, v.small && v.level !== 'low' ? say('hy_low_hint') : `${hypedAbout(v, v.level)} ${say('hy_back')}`)];
 }

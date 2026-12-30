@@ -169,6 +169,7 @@ fn colour(heat: &str) -> tauri::window::Color {
     match heat {
         crate::hyped::TURBO => tauri::window::Color(0xff, 0x8a, 0x1f, 0xff),
         crate::hyped::MAX => tauri::window::Color(0xff, 0xd5, 0x2e, 0xff),
+        crate::hyped::LOW => tauri::window::Color(0x6c, 0xc9, 0xff, 0xff),
         _ => tauri::window::Color(0xf2, 0x45, 0x2d, 0xff),
     }
 }

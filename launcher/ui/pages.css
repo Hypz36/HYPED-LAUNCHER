@@ -8,6 +8,8 @@
   --size:min(27cqw,58cqh);--wide:62%;--lean:0deg;--cut:0}
 :root[data-heat=turbo] .home{--size:min(23.6cqw,54cqh);--wide:100%;--lean:-8deg;--cut:.55}
 :root[data-heat=max] .home{--size:min(17.9cqw,48cqh);--wide:150%;--lean:-13deg;--cut:1}
+:root[data-heat=low] .home{--size:min(26cqw,60cqh);--wide:55%;--lean:0deg;--cut:0}
+:root[data-heat=low] .word{letter-spacing:.012em}
 .word{position:absolute;inset-inline-start:32px;bottom:46cqh;font:900 var(--size)/.7 var(--display);font-stretch:var(--wide);letter-spacing:-.02em;white-space:nowrap;direction:ltr;transform:skewX(var(--lean));transform-origin:0 100%;
   transition:font-size var(--stretch) var(--ease),font-stretch var(--stretch) var(--ease),transform var(--stretch) var(--ease)}
 :root[dir=rtl] .word{transform-origin:100% 100%}
@@ -23,6 +25,7 @@
 .heat [data-level=off]{font-stretch:66%}
 .heat [data-level=turbo]{font-stretch:100%}
 .heat [data-level=max]{font-stretch:142%}
+.heat [data-level=low]{font-stretch:70%;letter-spacing:.01em}
 .heat :is([data-level=turbo],[data-level=max])>span{display:inline-block;transform:skewX(-9deg)}
 .heat button:hover:not(:disabled){background:#1e0d0b26}
 .heat button[aria-checked=true]{background:var(--ink);color:var(--field)}
@@ -209,12 +212,16 @@ tr.pick td:first-child{padding-inline-start:12px}
 .hy-level[data-level=off] b{font-stretch:62%}
 .hy-level[data-level=turbo] b{font-stretch:100%;transform:skewX(-8deg);transform-origin:0 100%}
 .hy-level[data-level=max] b{font-stretch:124%;transform:skewX(-12deg);transform-origin:0 100%;white-space:nowrap}
+.hy-level[data-level=low] b{font-stretch:68%;letter-spacing:.005em}
 .hy-level span{font:var(--t-body);color:var(--ash)}
 .hy-level:hover:not(:disabled){background:var(--oxide-2)}
 .hy-level[aria-checked=true]{background:var(--field);color:var(--ink)}
 .hy-level[aria-checked=true] span{color:var(--ink)}
 .hy-level:disabled:not([aria-checked=true]){color:var(--ash-2)}
 .hy-touched{color:var(--warn)}
+.hy-low .m-memory{margin-bottom:18px}
+.hy-low h3{margin-top:18px}
+.hy-tips{margin-top:12px;padding-inline-start:20px;display:grid;gap:5px;color:var(--ash)}
 .hy-what summary{display:inline-flex;font:var(--t-key);color:var(--ash)}
 .hy-chosen{margin:10px 0 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:2px 28px}
 .hy-chosen div{display:flex;gap:12px;align-items:baseline;justify-content:space-between;padding:5px 0;border-bottom:1px solid var(--oxide-2)}

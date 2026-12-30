@@ -1799,10 +1799,10 @@ const button = (label) => later.main.querySelectorAll('button').find((b) => b.te
   // The first page has the same levels as keys: one press there, and the whole window says it.
   const keys = (w) => w.main.querySelector('.heat')?.querySelectorAll('button').map((b) => [b.getAttribute('data-level'), b.getAttribute('aria-checked')]) || [];
   const heat = (w) => w.document.documentElement.dataset.heat;
-  assert.deepEqual([keys(w), heat(w)], [[['off', 'true'], ['turbo', 'false'], ['max', 'false']], 'off']);
+  assert.deepEqual([keys(w), heat(w)], [[['off', 'true'], ['turbo', 'false'], ['max', 'false'], ['low', 'false']], 'off']);
   const word = w.main.querySelector('.word');
   await w.main.querySelector('.heat').querySelectorAll('button')[2].fire('click');
-  assert.deepEqual([keys(w), heat(w)], [[['off', 'false'], ['turbo', 'false'], ['max', 'true']], 'max']);
+  assert.deepEqual([keys(w), heat(w)], [[['off', 'false'], ['turbo', 'false'], ['max', 'true'], ['low', 'false']], 'max']);
   assert.equal(w.main.querySelector('.word'), word, 'the word is the same one, so that it is seen to stretch');
   await w.main.querySelector('.heat').querySelectorAll('button')[0].fire('click');
   assert.deepEqual(told(w, 'hyped_set').splice(0), [{ level: 'max' }, { level: 'off' }]);
@@ -1813,10 +1813,10 @@ const button = (label) => later.main.querySelectorAll('button').find((b) => b.te
   assert.equal(told(w, 'play').length, 1);
   w = await open('?later');
   await w.go('hyped');
-  assert.deepEqual(levels(w), [['off', 'true'], ['turbo', 'false'], ['max', 'false']]);
+  assert.deepEqual(levels(w), [['off', 'true'], ['turbo', 'false'], ['max', 'false'], ['low', 'false']]);
   await w.main.querySelectorAll('.hy-level')[1].fire('click');
   assert.deepEqual(told(w, 'hyped_set'), [{ level: 'turbo' }]);
-  assert.deepEqual(levels(w), [['off', 'false'], ['turbo', 'true'], ['max', 'false']]);
+  assert.deepEqual(levels(w), [['off', 'false'], ['turbo', 'true'], ['max', 'false'], ['low', 'false']]);
   // The level in force asks for nothing when it is pressed again.
   await w.main.querySelectorAll('.hy-level')[1].fire('click');
   assert.equal(told(w, 'hyped_set').length, 1);
@@ -1841,10 +1841,37 @@ const button = (label) => later.main.querySelectorAll('button').find((b) => b.te
   // Native has none of the switches: no Turbo, no list and no test of it.
   w = await open('?later&engines=native&hyped=max&hypedtouched');
   await w.go('hyped');
-  assert.deepEqual(levels(w), [['off', 'false'], ['max', 'true']]);
+  assert.deepEqual(levels(w), [['off', 'false'], ['max', 'true'], ['low', 'false']]);
   assert.ok(w.main.textContent.includes(w.words.hy_max_native_d[w.S.boot.config.lang === 'en' ? 0 : 1]) && !w.main.querySelector('.hy-what .path'));
   assert.ok(w.main.querySelector('.hy-touched').textContent.includes('2'));
   assert.ok(w.main.querySelector('.hy-chosen').querySelectorAll('div').every((d) => !d.querySelector('dt').textContent.includes('_')), 'Native’s own names');
+  // The level for 4 GB: a card that has them is told of it, on the first page and in the guide.
+  w = await open('?later&engines=classic&small&over');
+  // (Between a number and its unit the window puts a space that does not break.)
+  const seen = (el) => el.textContent.replace(/[\u00a0\u202f]/g, ' ');
+  const text = (w, key) => w.words[key][w.S.boot.config.lang === 'en' ? 0 : 1];
+  await w.go('play');
+  assert.equal(seen(w.main.querySelector('.heat-about')), text(w, 'hy_low_hint'));
+  await w.main.querySelector('.heat').querySelectorAll('button')[3].fire('click');
+  assert.ok(heat(w) === 'low' && seen(w.main.querySelector('.heat-about')).startsWith(text(w, 'hy_low_d')) && !seen(w.main).includes(text(w, 'hy_low_held')));
+  // Its page: whether the last game fitted, the second step as a switch, what helps, and no advice to generate frames.
+  await w.go('hyped');
+  const low = () => w.main.querySelector('.hy-low');
+  assert.ok(low().querySelector('.meter').className.includes('over') && seen(low()).includes('107'));
+  assert.equal(low().querySelectorAll('li').length, 3);
+  assert.ok(low().querySelector('li').textContent.includes('3') && seen(w.main).includes(text(w, 'hy_low_frames')));
+  assert.ok(chosen(w).every(([name, was, now]) => name && was && now && was !== now && !/[_.]/.test(name)), JSON.stringify(chosen(w)));
+  const more = () => low().querySelector('.switch');
+  assert.ok(!more().checked);
+  const turned = more();
+  turned.checked = true;
+  await turned.fire('change');
+  assert.deepEqual(told(w, 'hyped_set').at(-1), { level: 'lighter' });
+  assert.ok(more().checked && heat(w) === 'low' && levels(w)[3][1] === 'true');
+  // A larger card is held to 4 GB: that is said, and nothing of what only a small one needs.
+  w = await open('?later&engines=native&hyped=low');
+  await w.go('hyped');
+  assert.ok(seen(w.main).includes(text(w, 'hy_low_held')) && !w.main.querySelector('.hy-tips') && !w.main.querySelector('.hy-low .meter'));
   // A game that is open: nothing can be pressed.
   w = await open('?later&running');
   await w.go('hyped');

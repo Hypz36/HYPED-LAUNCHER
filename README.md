@@ -32,12 +32,34 @@ Already using Suspect? HYPED LAUNCHER uses the same data folder (`%LOCALAPPDATA%
 | **Off** | Your own settings | Yours |
 | **Turbo** (Classic) | Turns on 8 switches the engine has and leaves off. They do the same work with less waiting on the processor. The game goes before other programs on the processor | No picture setting changes |
 | **Max FPS** (Classic and Native) | Turbo on Classic, plus a lighter picture **set for your PC**: a lower render size with DLSS or FSR, shorter distances, ray tracing at its least, fewer people and cars. A card with 8 GB or less also gets smaller textures and, on Classic, a cap on its memory and the lighter console profile | Lighter |
+| **4 GB** (Classic and Native) | The low-end mode, for cards with 4 GB of memory: [what it does](#4-gb-cards) | The lightest |
 
-The whole window takes the colour of the mode: red, orange, yellow. **Off** puts back every setting that was there before. What you changed by hand in between stays yours.
+The whole window takes the colour of the mode: red, orange, yellow, and blue for 4 GB. **Off** puts back every setting that was there before. What you changed by hand in between stays yours.
 
 Max FPS looks at your card, its memory, your screen and your processor, and shows each option it changed with the value it had. It uses the engine's own rules, for example no render size under 540 lines, and never makes an option heavier than you had it.
 
 **Turbo's gain has not been measured.** It depends on the PC. **Performance → HYPED MODE** has a button that prepares four runs, without and with Turbo, on a route you drive, so you can see what it gives on yours. If Turbo causes trouble, choose **Off**.
+
+## 4 GB cards
+
+<p align="center"><img src="docs/4gb.webp" width="80%" alt="The 4 GB mode, with the card's memory in the last game"></p>
+
+The game was made for a console with far more memory than 4 GB. The **4 GB** mode gives up what takes the card's memory and can be done without:
+
+- 1280x720, drawn at 742x418 and enlarged with DLSS or FSR
+- the smallest textures, and the console profile of the Xbox Series S
+- no ray tracing: no structures for rays are built at all
+- no generated frames and no neural rendering, which take hundreds of MB
+- shorter distances, a quarter of the people and cars, no depth of field and no motion blur
+- 30 FPS at most, for an even pace
+
+**Even lighter** goes one step further, with 640x360, very few people and cars, and simpler sun shadows. On Classic the page shows how much of the card's memory the last game took, so you see whether it fitted.
+
+It works on a larger card too. The game then gets only the 3.2 GB that Windows gives a game of a 4 GB card on Classic, and at most 4 GB on Native. So you can see how it runs without having such a card.
+
+**What to expect.** It looks clearly worse than on a larger card, and light in rooms can be wrong without ray tracing. The settings were checked with the engine itself, but **nobody has played with this mode on a real 4 GB card yet**. Suspect's notes on Native have a player's log from an RTX 3050 Laptop with 4 GB at about 30 FPS, with settings that they do not name. The first minutes in a new place can stutter while shaders and textures arrive. [Tell us how it runs on yours](https://github.com/Hypz36/HYPED-LAUNCHER/issues).
+
+The card needs mesh shaders: GTX 16, RTX 20 or newer, or for Native also RX 6000 or newer and Intel Arc. The PC needs 16 GB of memory, better more, and a page file on an SSD that Windows manages, because what does not fit on the card goes there.
 
 ## What is faster
 

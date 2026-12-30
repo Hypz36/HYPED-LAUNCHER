@@ -77,7 +77,7 @@ const GUIDE_PAGES = {
   4: () => {
     const missing = [!S.boot.game_ok && [2, say('c_folder')], !engineThere() && [3, whyText('no_engine')]].filter(Boolean);
     return [h('ul', { class: 'checks gd-list' }, missing.map(([n, text]) => h('li', { class: 'warn-c' }, icon('warn'), h('span', null, text, ' ', btn(say(`gd_s${n}`), () => guideTo(n), 'quiet')))),
-      [['gd_first_mode', 'hyped'], ['gd_first_wait', 'info'], ['gd_first_menu', 'info']].map(([k, drawing]) => h('li', { class: 'info-c' }, icon(drawing), h('span', null, say(k)))))];
+      [HYPED.view?.small ? ['hy_low_hint', 'hyped'] : ['gd_first_mode', 'hyped'], ['gd_first_wait', 'info'], ['gd_first_menu', 'info']].map(([k, drawing]) => h('li', { class: 'info-c' }, icon(drawing), h('span', null, say(k)))))];
   },
 };
 
