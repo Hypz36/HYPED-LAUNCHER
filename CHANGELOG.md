@@ -10,6 +10,16 @@
 - The first page and the guide tell who has a 4 GB card that there is a mode for it.
 - Of Turbo's switches it leaves out the one that brings textures into the card beside the drawing, which needs room that such a card does not have.
 
+**New: the launcher's look in the game**
+- Classic's loading box, F9 and F10 menus, notes, window and taskbar icon are HYPED's: name, logo and colours. Native has the name, the icon and the window before the game; its F1 menu is still Suspect's.
+- It is done on the PC before the first start with an engine, and works on the engines still to come as long as they are built alike. Nothing in how an engine works is changed, and the shaders that were made stay valid.
+- **Settings → HYPED look in the game** turns it off and puts the original file back.
+- Discord no longer shows "Suspect" while you play. It shows nothing until the launcher has an application of its own there.
+- Backups and reports are called HYPED Saves, HYPED Backups and HYPED Report. A folder "Suspect Backups" gets the new name, with all that is in it.
+
+**New: ready-made saves**
+- The library has pages where others share saves that are further on (100% with about $998 million, 100%, 99%, 65%, 37%). A ZIP that arrives in the Downloads folder is found and played with one click. The own saves are copied first, and the game's settings stay the player's.
+
 ## 1.2.0 (2026-12-30)
 
 **More FPS**

@@ -196,6 +196,8 @@ pub struct Config {
     pub close_to_game: bool,
     /// Less movement in the window, also where Windows itself asks for none.
     pub reduced_motion: bool,
+    /// Whether the engines get the launcher's look in the game (`look.rs`).
+    pub own_look: bool,
     /// How much the window draws: "auto" (by this PC, `Boot::ui_light`), "full" or "light".
     pub ui_quality: String,
     /// The versions whose saved games were copied before their first start, and news already seen.
@@ -243,6 +245,7 @@ impl Default for Config {
             check_updates: true,
             close_to_game: false,
             reduced_motion: false,
+            own_look: true,
             ui_quality: "auto".into(),
             news_seen: String::new(),
             import_seen: false,

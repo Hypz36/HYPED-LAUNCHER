@@ -5,7 +5,10 @@ HYPED LAUNCHER is a **modified version of the launcher of Suspect v3.1.1** (http
 look, the way packages are installed and languages are loaded, HYPED MODE, and the launcher's own updates. It is not a
 release of the Suspect project, which did not make it, does not endorse it and does not answer for it.
 
-It downloads Suspect's engines, unchanged, from Suspect's own releases. It is under the same licence, GPL-3.0-or-later,
+It downloads Suspect's engines from Suspect's own releases. On the player's PC they are then modified: their name, mark,
+colours, icon and version text become HYPED LAUNCHER's (`src-tauri/src/look/dress.rs` is that change, whole). The version
+text says that they were changed and from what; their licences, notices and credits stay as they came, and so does the
+original file, beside them. It is under the same licence, GPL-3.0-or-later,
 and its source is https://github.com/Hypz36/HYPED-LAUNCHER.
 
 ## Typefaces

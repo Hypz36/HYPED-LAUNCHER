@@ -47,7 +47,7 @@ pub(super) fn matching_install(home: &Home, release: &update::Release) -> Answer
     let Some(i) = engine::installed(home).into_iter().find(|i| i.tag.eq_ignore_ascii_case(&release.tag))
         else { return Ok(None) };
     let exe = home::engine_exe(&home.versions().join(&i.tag));
-    if !update::sha256_file(&exe)?.eq_ignore_ascii_case(&release.exe_sha256) {
+    if !crate::look::sha256(&exe)?.eq_ignore_ascii_case(&release.exe_sha256) {
         return Err("version_there".into());
     }
     if !update::runtime_installed(release, &home.versions().join(&i.tag)) {

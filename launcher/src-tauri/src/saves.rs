@@ -13,6 +13,7 @@
 
 mod played;
 mod safe;
+pub mod shared;
 pub use played::{keep_missed, keep_played};
 pub use safe::{hold, hold_now};
 pub(crate) use safe::unfinished;
@@ -367,7 +368,8 @@ pub fn change(p: &Places, what: &str, id: &str, in_use: &dyn Fn() -> bool) -> Re
         "start_over" => start_over(p),
         "restore" => restore(p, id),
         "delete_copy" => delete_copy(p, id),
-        "import" => import(p, Path::new(id)).map(drop),
+        "import" => import(p, Path::new(id), true).map(drop),
+        "play_shared" => shared::play(p, Path::new(id)),
         _ => Err("unknown".into()),
     }
 }
@@ -431,7 +433,7 @@ pub fn bring(p: &Places, from: &Places, in_use: &dyn Fn() -> bool) -> Result<(),
     if slots(from).is_empty() {
         return Err("no_saves".into());
     }
-    let id = import_dir(p, &from.saves, "From the other engine")?;
+    let id = import_dir(p, &from.saves, "From the other engine", true)?;
     let done = restore(p, &id);
     // The other engine still has them.
     let _ = safe::take_away(&p.library.join(id));
@@ -555,7 +557,7 @@ fn home(p: &Places) -> (String, String) {
 
 /// Builds a copy from the containers found in `dir`: the story's ones (saved games and the
 /// player's profile) come from there; the game's settings are the player's own when they have them.
-fn import_dir(p: &Places, dir: &Path, name: &str) -> Result<String, String> {
+fn import_dir(p: &Places, dir: &Path, name: &str, settings: bool) -> Result<String, String> {
     let mut found = Vec::new();
     find_containers(dir, 0, &mut found);
     if !found.iter().any(|c| slot_name(&name_of(c)).is_some()) {
@@ -577,7 +579,9 @@ fn import_dir(p: &Places, dir: &Path, name: &str) -> Result<String, String> {
     };
     found.iter().filter(|c| story(&name_of(c))).for_each(&mut take);
     own_settings.iter().for_each(&mut take);
-    found.iter().for_each(&mut take);
+    if settings {
+        found.iter().for_each(&mut take);
+    }
 
     let now = seconds(std::time::SystemTime::now());
     let id = (0..1000)
@@ -602,7 +606,7 @@ fn import_dir(p: &Places, dir: &Path, name: &str) -> Result<String, String> {
 /// Brings saved games from outside (a folder or a `.zip`, from another PC or a friend) into the
 /// library as a new copy of the player's own; the saves of the game are not touched until the
 /// player chooses that copy. The copy's id.
-fn import(p: &Places, from: &Path) -> Result<String, String> {
+fn import(p: &Places, from: &Path, settings: bool) -> Result<String, String> {
     let label: String = from
         .file_stem()
         .map(|n| n.to_string_lossy().into_owned())
@@ -623,7 +627,7 @@ fn import(p: &Places, from: &Path) -> Result<String, String> {
                 return Err("choose a folder outside the launcher's copies".into());
             }
         }
-        return import_dir(p, from, &name);
+        return import_dir(p, from, &name, settings);
     }
     let zip = from
         .extension()
@@ -634,7 +638,7 @@ fn import(p: &Places, from: &Path) -> Result<String, String> {
     let now = seconds(std::time::SystemTime::now());
     let unpacked = p.library.join(format!("import-{now}-{}.tmp", std::process::id()));
     let _ = std::fs::remove_dir_all(&unpacked);
-    let out = unzip(from, &unpacked).and_then(|()| import_dir(p, &unpacked, &name));
+    let out = unzip(from, &unpacked).and_then(|()| import_dir(p, &unpacked, &name, settings));
     let _ = std::fs::remove_dir_all(&unpacked);
     out
 }
@@ -821,7 +825,7 @@ mod tests {
         let set = outside.join("x").join("y").join("z").join("SettingsProfileSettings~0b4e25fca06268d0").join("v1");
         std::fs::create_dir_all(&set).unwrap();
         std::fs::write(set.join("0"), "theirs").unwrap();
-        let id = import(&p, &outside).unwrap();
+        let id = import(&p, &outside, true).unwrap();
         assert_eq!(text(&p, SLOT).as_deref(), Some("one"));
         restore(&p, &id).unwrap();
         assert_eq!(text(&p, "SARC0003~0011aabb").as_deref(), Some("friend"));
@@ -845,7 +849,7 @@ mod tests {
         w.start_file("my saves/SARC0001~abcdef/v1/0", o).unwrap();
         w.write_all(b"zipped").unwrap();
         w.finish().unwrap();
-        let id = import(&p, &file).unwrap();
+        let id = import(&p, &file, true).unwrap();
         restore(&p, &id).unwrap();
         assert_eq!(text(&p, "SARC0001~abcdef").as_deref(), Some("zipped"));
         assert!(list(&p).copies.iter().any(|c| c.name == "Imported: saves"));
@@ -855,11 +859,11 @@ mod tests {
         w.start_file("../SARC0002~ab/0", o).unwrap();
         w.write_all(b"x").unwrap();
         w.finish().unwrap();
-        assert!(import(&p, &bad).is_err());
+        assert!(import(&p, &bad, true).is_err());
         let empty = root.join("empty");
         std::fs::create_dir_all(empty.join("Player~ab")).unwrap();
-        assert!(import(&p, &empty).is_err());
-        assert!(import(&p, &p.library).is_err());
+        assert!(import(&p, &empty, true).is_err());
+        assert!(import(&p, &p.library, true).is_err());
         std::fs::remove_dir_all(root.parent().unwrap()).unwrap();
     }
 }

@@ -179,6 +179,7 @@ pub fn plan(home: &Home, cfg: &Config, pc: &Pc, extra: &Extra, version: Installe
         config,
         progress,
         fsr4xyz,
+        look: Some(cfg.own_look),
     })
 }
 

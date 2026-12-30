@@ -53,6 +53,8 @@ const OPTION_PAGES = {
   ],
   presets: [['presets', ['meta.profile']]],
 };
+/** Has nothing to turn on while the launcher has no application of its own at Discord (`discord.rs`). */
+const DISCORD = 'suspect.discord_presence';
 /** The page of an option none of the lists above names, by its group in the engine's table. */
 const GROUP_PAGE = { graphics: 'graphics', display: 'display', controls: 'controls', overlay: 'overlay', experimental: 'graphics', before_start: 'settings', advanced: 'graphics', achievements: 'achievements', monitor: 'overlay', game: 'settings', performance: 'performance', ray_tracing: 'graphics', controller: 'controls', picture: 'graphics', memory: 'performance' };
 
@@ -254,7 +256,7 @@ const sectionTitle = (section) => say(`sec_${section}`);
 /** A page's sections as panels; `below`: what goes under the rows of one ({section: nodes}). */
 function optionPanelsOf(page, below = {}) {
   // The picture mode has its cards (picturePanel).
-  return sectionsOf(page, S.view.rows.filter((r) => r.id !== PICTURE_MODE)).map(([section, rows]) => (section === 'raw' ? rawPanel(rows) : panel(sectionTitle(section), has(`sec_${section}_sub`) && say(`sec_${section}_sub`), optionRows(rows), below[section])));
+  return sectionsOf(page, S.view.rows.filter((r) => r.id !== PICTURE_MODE && (r.id !== DISCORD || S.boot.discord))).map(([section, rows]) => (section === 'raw' ? rawPanel(rows) : panel(sectionTitle(section), has(`sec_${section}_sub`) && say(`sec_${section}_sub`), optionRows(rows), below[section])));
 }
 
 /** The game's own fields, behind a switch: most were never tried, and some do nothing. */

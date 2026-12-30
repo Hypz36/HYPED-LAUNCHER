@@ -402,3 +402,9 @@ label.bo-app:hover .bo-what>bdi{color:var(--field)}
 .btn.prep-pick span{font:var(--t-small)}
 .prep-left{font:900 130px/.8 var(--display);font-stretch:110%;letter-spacing:-.03em}
 .btn.prep-stop{width:100%;min-height:68px;font:850 24px/1.1 var(--display);white-space:normal}
+/* Saves that others share: what each has, and the way to its page. */
+.sr td{vertical-align:middle}
+.sr b{font-weight:680}
+.sr .lib-line{display:block;color:var(--ash)}
+.sr-found{display:flex;align-items:center;justify-content:space-between;gap:12px 28px;margin:14px 0 6px;padding:14px 18px;background:var(--glow);color:var(--ink)}
+.sr-found>span{min-width:0;overflow-wrap:anywhere;font:var(--t-row)}

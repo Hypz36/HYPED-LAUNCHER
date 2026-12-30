@@ -279,8 +279,12 @@ fn owned_addons(home: &Home, cfg: &Config) -> Vec<String> {
     }
     ids
 }
-/// Whether Discord is told of Native: as said for it, or else as Classic has it (on, until it is turned off there).
+/// Whether Discord is told of Native, where the launcher has a number of its own there (`discord.rs`): as said for it, or else as Classic has it (on, until it is turned off there).
 pub fn discord_on(home: &Home, cfg: &Config) -> bool {
+    crate::discord::application().is_some() && discord_wanted(home, cfg)
+}
+
+fn discord_wanted(home: &Home, cfg: &Config) -> bool {
     cfg.native_discord.unwrap_or_else(|| crate::carry::document(home, cfg).ok().and_then(|doc| doc.get("suspect", "discord_presence").map(|v| v.as_bool() != Some(false) && v.as_str() != Some("off"))).unwrap_or(true))
 }
 
@@ -349,6 +353,7 @@ pub fn plan(home: &Home, cfg: &Config, pc: &Pc) -> Result<Start, String> {
         args,
         cache: dhome.join("cache-next"),
         settings,
+        look: Some(cfg.own_look),
         ..Start::default()
     })
 }
@@ -382,6 +387,9 @@ fn writes_program(home: &Home) -> bool {
 pub(crate) fn spawn(start: &Start, log: &Path) -> Result<Child, String> {
     use std::os::windows::process::CommandExt;
     let file = |p: PathBuf| std::fs::File::create(p).map_err(|e| format!("log: {e}"));
+    if let Some(wanted) = start.look {
+        crate::look::ready(&start.exe, wanted);
+    }
     let mut c = Command::new(&start.exe);
     for (k, _) in std::env::vars_os() {
         if engine::not_inherited(&k.to_string_lossy()) {
@@ -1243,15 +1251,16 @@ mod tests {
         std::fs::remove_file(&made).unwrap();
         assert!(writes_program(home), "taken away, by an antivirus program for one");
         // Discord: on, as Classic has it, or as said here.
-        assert!(discord_on(home, &cfg));
+        assert!(discord_wanted(home, &cfg));
         let file = crate::settings::path(home);
         std::fs::create_dir_all(file.parent().unwrap()).unwrap();
         for off in ["false", "\"off\""] {
             std::fs::write(&file, format!("[suspect]\ndiscord_presence = {off}\n")).unwrap();
-            assert!(!discord_on(home, &cfg), "{off}");
+            assert!(!discord_wanted(home, &cfg), "{off}");
         }
         cfg.native_discord = Some(true);
-        assert!(discord_on(home, &cfg));
+        assert!(discord_wanted(home, &cfg));
+        assert_eq!(discord_on(home, &cfg), crate::discord::application().is_some());
     }
 
     #[test]

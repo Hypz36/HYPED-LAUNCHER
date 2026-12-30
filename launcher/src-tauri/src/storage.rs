@@ -234,10 +234,10 @@ fn empty(dir: &Path) -> u64 {
     freed
 }
 
-/// `Suspect Saves 2026-12-08 21-30-05.zip`, or with `prefix` ("before restore").
+/// `HYPED Saves 2026-12-08 21-30-05.zip`, or with `prefix` ("before restore").
 pub fn backup_name(prefix: &str, now: std::time::SystemTime) -> String {
     let (y, mo, d, h, mi, s) = civil(seconds(now) as i64 + local_offset_s());
-    let head = if prefix.is_empty() { "Suspect Saves".to_string() } else { format!("Suspect Saves ({prefix})") };
+    let head = if prefix.is_empty() { "HYPED Saves".to_string() } else { format!("HYPED Saves ({prefix})") };
     format!("{head} {y:04}-{mo:02}-{d:02} {h:02}-{mi:02}-{s:02}.zip")
 }
 
@@ -427,10 +427,19 @@ pub fn default_backups() -> Option<PathBuf> {
     documents().map(|d| backups_in(&d))
 }
 
-/// The folder of before 3.0.0 while the player has it, with the backups made until then; else the one of now.
+/// The launcher's folder of backups in the Documents. One that has an earlier name gets this one, with all that is in it;
+/// where that cannot be done now (a file of it is open), the backups stay in the folder they are in.
 fn backups_in(documents: &Path) -> PathBuf {
-    let before = documents.join("VIctory Suspect Backups");
-    if before.is_dir() { before } else { documents.join("Suspect Backups") }
+    let now = documents.join("HYPED Backups");
+    if now.is_dir() {
+        return now;
+    }
+    for before in ["Suspect Backups", "VIctory Suspect Backups"].map(|name| documents.join(name)) {
+        if before.is_dir() {
+            return if std::fs::rename(&before, &now).is_ok() { now } else { before };
+        }
+    }
+    now
 }
 
 #[cfg(test)]
@@ -450,12 +459,22 @@ mod tests {
     }
 
     #[test]
-    fn the_backups_stay_in_the_folder_the_player_has_them_in() {
+    fn the_backups_of_an_earlier_name_are_all_in_the_folder_of_now() {
         let documents = scratch("backups-folder");
-        assert_eq!(backups_in(&documents), documents.join("Suspect Backups"));
+        let now = documents.join("HYPED Backups");
+        assert_eq!(backups_in(&documents), now);
         assert!(std::fs::read_dir(&documents).unwrap().next().is_none(), "asking makes no folder");
-        put(&documents.join("VIctory Suspect Backups").join("2026-11-02.zip"), "a backup of before 3.0.0");
-        assert_eq!(backups_in(&documents), documents.join("VIctory Suspect Backups"));
+        for (before, file) in [("VIctory Suspect Backups", "2026-11-02.zip"), ("Suspect Backups", "2026-12-28.zip")] {
+            put(&documents.join(before).join(file), "a backup of before");
+            assert_eq!(backups_in(&documents), now);
+            assert!(now.join(file).is_file() && !documents.join(before).exists());
+            std::fs::rename(&now, documents.join(format!("set aside {before}"))).unwrap();
+        }
+        // Both there: the one of now is it, and the other keeps what it has.
+        put(&now.join("a.zip"), "new");
+        put(&documents.join("Suspect Backups").join("b.zip"), "old");
+        assert_eq!(backups_in(&documents), now);
+        assert!(documents.join("Suspect Backups").join("b.zip").is_file());
         let _ = std::fs::remove_dir_all(&documents);
     }
 
@@ -498,11 +517,11 @@ mod tests {
     fn should_name_backups_by_the_date() {
         let t = std::time::UNIX_EPOCH + std::time::Duration::from_secs(1_796_752_945);
         let n = backup_name("", t);
-        assert!(n.starts_with("Suspect Saves 2026-12-0"), "{n}");
+        assert!(n.starts_with("HYPED Saves 2026-12-0"), "{n}");
         assert!(n.ends_with(".zip"));
         assert_eq!(civil(0), (1970, 1, 1, 0, 0, 0));
         assert_eq!(civil(951_782_400), (2000, 2, 29, 0, 0, 0));
-        assert!(backup_name("before restore", t).starts_with("Suspect Saves (before restore) "));
+        assert!(backup_name("before restore", t).starts_with("HYPED Saves (before restore) "));
     }
 
     /// `v3.new` is a save the engine has not finished, and takes away by itself. A folder the game names so in its own

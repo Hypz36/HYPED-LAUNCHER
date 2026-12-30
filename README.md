@@ -59,6 +59,24 @@ It works on a larger card too. The game then gets only the 3.2 GB that Windows g
 
 **What to expect.** It looks clearly worse than on a larger card, and light in rooms can be wrong without ray tracing. The settings were checked with the engine itself, but **nobody has played with this mode on a real 4 GB card yet**. Suspect's notes on Native have a player's log from an RTX 3050 Laptop with 4 GB at about 30 FPS, with settings that they do not name. The first minutes in a new place can stutter while shaders and textures arrive. [Tell us how it runs on yours](https://github.com/Hypz36/HYPED-LAUNCHER/issues).
 
+## In the game
+
+<p align="center"><img src="docs/loading.webp" width="70%" alt="The box shown while the pipelines are made, in the launcher's red"></p>
+
+The engines wear the launcher's look: the box while the pipelines are made, the menus and panels (F9, F10), the notes over the game, the window, and the icon in the taskbar. The launcher does this on your PC before the first start with an engine. It changes names, colours and pictures in the engine's file and nothing else, so the engine runs exactly as it was built, and the shaders you have stay valid. The file that came is kept beside it. **Settings → HYPED look in the game** puts it back.
+
+On **Native** this is the name, the icon and the window before the game. Its own menu in the game (F1) still has Suspect's look, because Native unpacks it only when the game starts.
+
+## Start further on
+
+<p align="center"><img src="docs/saves.webp" width="80%" alt="Saves that other players share, and one that was just downloaded"></p>
+
+Played it all before? **Library → Saved games** has ready-made saves: 100% with about $998 million, 100%, 99% right before the last mission, 65%, and 37% with both characters. **Open page** takes you to the page of whoever shares it. Download the ZIP there, and the launcher finds it in your Downloads and plays it with one click.
+
+- Your own saves are copied to the library first. **Go back** to them there at any time.
+- Only the saved game is taken from the ZIP: no program, and no game setting, so the language stays yours.
+- The launcher brings none of these saves and does not vouch for them. They were chosen by what their pages say, and not played through.
+
 The card needs mesh shaders: GTX 16, RTX 20 or newer, or for Native also RX 6000 or newer and Intel Arc. The PC needs 16 GB of memory, better more, and a page file on an SSD that Windows manages, because what does not fit on the card goes there.
 
 ## What is faster
@@ -86,7 +104,7 @@ Version 1.2.0 against 1.1.0, nine starts of each on a Windows machine without a 
 
 ## What stays the same
 
-- **The engines are Suspect's official ones**, unchanged. They are downloaded from Suspect's releases and checked by SHA-256. They are trained on real play when they are built, and a rebuild without that would be slower. That is why the menus inside the game (F9, F10, F1) still say Suspect.
+- **The engines are Suspect's official ones.** They are downloaded from Suspect's releases and checked by SHA-256. They are trained on real play when they are built, and a rebuild without that would be slower. That is why the launcher changes only [their look](#in-the-game), and not how they work.
 - HYPED LAUNCHER never replaces itself. When there is a new version it tells you and opens the download page.
 - The Linux launcher is not part of this version.
 
@@ -100,7 +118,7 @@ pwsh -File scripts\build-launcher.ps1
 
 The program goes to `dist\`. GitHub also builds and tests every change: see [Actions](https://github.com/Hypz36/HYPED-LAUNCHER/actions). To make a release, raise the version in `launcher/src-tauri/Cargo.toml` and `tauri.conf.json`, and write a new release on GitHub with a tag such as `v1.0.1`: the files are built, tested and added to it by themselves.
 
-`launcher/` is the launcher. `engine/` is the source of Suspect Classic as it came: the launcher shares its settings code, and its tests read it.
+`launcher/` is the launcher. `engine/` is the source of Suspect Classic as it came: the launcher shares its settings code, and its tests read it. What is changed in the engine's file is `launcher/src-tauri/src/look/dress.rs`.
 
 ## Credits
 

@@ -422,7 +422,8 @@ function gameOption(o) {
 /** `more`: rows of the launcher's own put after a group's game menu rows ({group: () => rows}). */
 function optionPanels(page, more = {}) {
   const groups = new Map();
-  for (const o of S.boot.options.filter((o) => o.page === page)) {
+  // (Discord: only with an application of the launcher's own there, `discord.rs`)
+  for (const o of S.boot.options.filter((o) => o.page === page && (o.key !== 'discord_presence' || S.boot.discord))) {
     if (!groups.has(o.group)) groups.set(o.group, []);
     groups.get(o.group).push(o);
   }
@@ -1524,6 +1525,48 @@ function copiesPanel(s) {
 
 const copyFailed = (s) => s.failed && h('ul', { class: 'checks' }, h('li', { class: 'warn-c' }, icon('warn'), h('span', null, say('saves_play_failed', s.failed))));
 
+/** Saved games that others share, further on in the story: their pages, and the ZIP that came from one of them. */
+const SHARED = ['rich', '100', '99', '65', '37'];
+
+/** Puts a shared save in the place of the player's own, which the launcher copies to the library first. */
+async function playShared(path, name) {
+  if (!(await ask(say('sr_q', name), { yes: say('sr_play') }))) return;
+  if ((await attempt('saves_do', { native: nativeOn(), what: 'play_shared', id: path })) === undefined) return;
+  (S.sharedPlayed ??= new Set()).add(path);
+  toast(say('done'));
+  draw();
+}
+
+/** Looks for the ZIP again while this page is open: the player is in the browser meanwhile. */
+async function watchShared() {
+  if (S.page !== 'saves' || S.sharedAsks || !$('main').querySelector('.sr')) return;
+  S.sharedAsks = true;
+  const found = (await sharedFound()).map((f) => f.path).join();
+  S.sharedAsks = false;
+  if (S.page === 'saves' && found !== S.sharedSeen) draw();
+}
+
+/** The ZIPs with saved games that came to the Downloads folder in the last day. */
+async function sharedFound() {
+  let found = [];
+  try { found = await call('saves_arrived', { since: Math.floor(Date.now() / 1000) - 86400 }); } catch { /* there is no such folder */ }
+  return (found || []).filter((f) => !S.sharedPlayed?.has(f.path));
+}
+
+async function sharedPanel() {
+  const found = await sharedFound(), busy = gameBusy();
+  S.sharedSeen = found.map((f) => f.path).join();
+  const pick = async () => {
+    const path = await T.dialog.open({ filters: [{ name: 'ZIP', extensions: ['zip'] }] });
+    if (path) await playShared(path, path.split(/[\\/]/).pop());
+  };
+  return panel(say('sr_title'), say('sr_sub'),
+    found.map((f) => h('div', { class: 'sr-found' }, h('span', null, say('sr_found', f.name)), btn(say('sr_play'), () => playShared(f.path, f.name), 'primary', { disabled: busy, 'data-focus': 'shared-play' }))),
+    h('div', { class: 'tw' }, h('table', { class: 'sr' }, SHARED.map((id) => h('tr', null, h('td', null, h('b', null, say(`sr_${id}`)), h('span', { class: 'lib-line' }, say(`sr_${id}_d`))),
+      h('td', { class: 'r' }, btn(say('sr_open'), () => attempt('open_link', { which: `save_${id}` }), '', { 'data-focus': `shared-${id}`, title: say(`sr_${id}`) })))))),
+    h('p', { class: 'note' }, say('sr_how'), ' ', btn(say('sr_pick'), pick, 'quiet', { disabled: busy })), h('p', { class: 'note' }, say('sr_note')), h('p', { class: 'note' }, say('sr_money')));
+}
+
 PAGES.saves = async () => {
   // Those of the engine in use. The other one's are only read, to put them here when the player asks.
   const s = (await attempt('saves_list', { native: nativeOn() })) || { slots: [], copies: [], other: [] };
@@ -1540,11 +1583,11 @@ PAGES.saves = async () => {
     if (name != null) await savesDo('keep', name);
   }, 'primary', { disabled: !s.slots.length }), btn(say('saves_import_zip'), () => bring({ filters: [{ name: 'ZIP', extensions: ['zip'] }] }), 'quiet'), btn(say('saves_import'), () => bring({ directory: true }), 'quiet'));
   if (!s.slots.length && !s.copies.length) return [head('saves'), h('div', { class: 'stack lib' },
-    h('section', { class: 'panel state is-empty' }, icon('saves'), h('span', { class: 'eyebrow' }, here), h('b', null, say('saves_none').replace(/[.。]$/, '')), h('p', { class: 'note' }, say('saves_copies_sub')), copyFailed(s)), other, keys)];
+    h('section', { class: 'panel state is-empty' }, icon('saves'), h('span', { class: 'eyebrow' }, here), h('b', null, say('saves_none').replace(/[.。]$/, '')), h('p', { class: 'note' }, say('saves_copies_sub')), copyFailed(s)), other, await sharedPanel(), keys)];
   return [head('saves'), h('div', { class: 'stack lib' },
     panel(null, null, partHead(`${say('saves_now')} \u00b7 ${here}`, s.slots.length > 0 && btn(say('saves_start_over'), () => savesDo('start_over', '', say('saves_q_start')), 'quiet')),
       s.slots.length ? h('div', { class: 'tw' }, h('table', null, s.slots.map((x) => h('tr', null, h('td', null, h('bdi', null, x.name)), h('td', { class: 'note' }, when(x.modified)), h('td', { class: 'r note' }, bytes(x.bytes)), h('td', { class: 'r' }, btn(say('yes_delete'), () => savesDo('delete_slot', x.id, say('saves_q_slot', x.name), true), 'quiet danger')))))) : h('p', { class: 'note' }, say('saves_none'))),
-    other, copiesPanel(s), keys)];
+    other, await sharedPanel(), copiesPanel(s), keys)];
 };
 
 /** A folder: where it is, what is said of it, the ways to it, and what is done with it. */
@@ -2290,8 +2333,8 @@ const languageSelect = (attrs) => h('select', { ...attrs, onchange: async (event
   h('option', { value: code, selected: code === (cfg().lang || 'en'), dir: 'auto', lang: code }, name)));
 
 const launcherPanel = () => panel(say('s_launcher'), null, optionRow(say('s_language'), null, languageSelect({ id: 'launcher-language' })),
-  optionRow(say('s_game'), cfg().game_dir || say('s_game_none'), btn(say('choose'), chooseGame)), !toml() && !nativeOn() && toggle('skip_intro', 's_skip'), toggle('close_to_game', 's_min'), nativeOn() && discordRow(), S.boot.updates_configured && toggle('check_updates', 's_updates'),
-  toggle('reduced_motion', 's_motion', 's_motion_t'));
+  optionRow(say('s_game'), cfg().game_dir || say('s_game_none'), btn(say('choose'), chooseGame)), !toml() && !nativeOn() && toggle('skip_intro', 's_skip'), toggle('close_to_game', 's_min'), nativeOn() && S.boot.discord && discordRow(), S.boot.updates_configured && toggle('check_updates', 's_updates'),
+  toggle('own_look', 's_look', 's_look_t'), toggle('reduced_motion', 's_motion', 's_motion_t'));
 
 /** Why the data folder in use is not the one of 3.0.0, by the program's word (`home_why`); '' when it is. */
 function homeWhy() {
@@ -2913,6 +2956,7 @@ async function start() {
   else if (S.quick) draw();
   if (cfg().check_updates) checkUpdates(true);
   dlss5ByItself(false);
+  if (typeof setInterval === 'function') setInterval(watchShared, 3000);
   // A game that this window did not start (a shortcut, Steam) sends it nothing when it closes: it is asked while it is open.
   if (typeof setInterval === 'function') setInterval(async () => {
     if (S.boot.running !== 'suspect' || S.engine.state !== 'idle' || await call('game_on').catch(() => true)) return;

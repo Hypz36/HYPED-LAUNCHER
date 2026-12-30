@@ -28,6 +28,8 @@ hex = "0.4"
 zip = { version = "2", default-features = false, features = ["deflate", "xz"] }
 # HYPED: what unpacks the ZIPs. zlib-rs (Zlib licence, pure Rust) is quicker than the default and is used wherever it is on.
 flate2 = { version = "1", default-features = false, features = ["zlib-rs"] }
+# HYPED: reads the engine's instructions to find where its panels have their colours (`look/dress.rs`). MIT, pure Rust.
+iced-x86 = { version = "1.22", default-features = false, features = ["std", "decoder"] }
 tokio = { version = "1", features = ["fs", "io-util", "time", "sync"] }
 # Update manifests are signed (Ed25519): the launcher only verifies.
 ed25519-dalek = { version = "2", default-features = false, features = ["std"] }

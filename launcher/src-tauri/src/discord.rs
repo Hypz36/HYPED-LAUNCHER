@@ -11,8 +11,25 @@ use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-/// Suspect's public application number at Discord, the one Classic's package brings.
-const APPLICATION: &str = include_str!("../../../engine/packaging/discord-app-id.txt");
+/// The public number of this launcher's own application at Discord (discord.com/developers), whose name and picture a
+/// profile shows. The engine's package brings Suspect's: with that one a player of this launcher would be shown as
+/// playing Suspect. Until there is one of its own, Discord is told of nothing, by neither engine.
+const OWN: &str = include_str!("../discord-app-id.txt");
+
+/// [`OWN`], when it is one.
+pub fn application() -> Option<&'static str> {
+    Some(OWN.trim()).filter(|id| (17..=20).contains(&id.len()) && id.bytes().all(|b| b.is_ascii_digit()))
+}
+
+/// Before a start of Classic, which tells Discord itself: with the number in the file beside it, or not at all (the
+/// variable for that).
+pub fn ready(root: &std::path::Path) -> Option<(&'static str, &'static str)> {
+    match application() {
+        Some(id) if std::fs::write(root.join("discord-app-id.txt"), id).is_ok() => None,
+        _ => Some(("VICTORY_DISCORD_PRESENCE", "off")),
+    }
+}
+
 const LOOK: Duration = Duration::from_millis(250);
 /// How long Discord may take to answer, and how long until it is looked for again.
 const ANSWER: Duration = Duration::from_secs(3);
@@ -45,11 +62,11 @@ impl Shown {
     pub fn new(game: u32, version: &str, lang: &str) -> Shown {
         let shown = Shown(Arc::new(AtomicU32::new(game)));
         let (id, started) = (shown.0.clone(), crate::home::now());
-        let (details, state) = (format!("{} Suspect", playing(lang)), format!("Suspect Native {}", version.trim_start_matches('v')).trim().to_string());
+        let (details, state) = (format!("{} HYPED LAUNCHER", playing(lang)), format!("Native {}", version.trim_start_matches('v')).trim().to_string());
         let activity = move |art: bool| {
-            let mut a = serde_json::json!({ "name": "Suspect", "type": 0, "details": details, "state": state, "timestamps": { "start": started }, "instance": false });
+            let mut a = serde_json::json!({ "name": "HYPED LAUNCHER", "type": 0, "details": details, "state": state, "timestamps": { "start": started }, "instance": false });
             if art {
-                a["assets"] = serde_json::json!({ "large_image": "logo", "large_text": "Suspect" });
+                a["assets"] = serde_json::json!({ "large_image": "logo", "large_text": "HYPED LAUNCHER" });
             }
             a
         };
@@ -89,7 +106,7 @@ fn send(pipe: &mut File, kind: u32, said: &[u8]) -> Result<()> {
 
 fn set(pipe: &mut File, game: u32, activity: serde_json::Value) -> Result<()> {
     // (The nonce: Discord wants one; one answer is as good as another here.)
-    send(pipe, 1, serde_json::json!({ "cmd": "SET_ACTIVITY", "args": { "pid": game, "activity": activity }, "nonce": "suspect" }).to_string().as_bytes())
+    send(pipe, 1, serde_json::json!({ "cmd": "SET_ACTIVITY", "args": { "pid": game, "activity": activity }, "nonce": "hyped" }).to_string().as_bytes())
 }
 
 /// What Discord said, once all of it is there: a read never waits, for a pipe that stands still would hold it for good.
@@ -113,7 +130,7 @@ fn heard(pipe: &mut File) -> Result<Option<(u32, Vec<u8>)>> {
 
 /// One connection, from the greeting to the end of the game or of Discord.
 fn talk(pipe: &mut File, id: &AtomicU32, activity: &dyn Fn(bool) -> serde_json::Value) -> Result<()> {
-    send(pipe, 0, serde_json::json!({ "v": 1, "client_id": APPLICATION.trim() }).to_string().as_bytes())?;
+    send(pipe, 0, serde_json::json!({ "v": 1, "client_id": application().unwrap_or_default() }).to_string().as_bytes())?;
     let (began, mut art, mut told) = (Instant::now(), true, None);
     loop {
         while let Some((kind, said)) = heard(pipe)? {
@@ -160,7 +177,9 @@ mod tests {
         use windows::core::HSTRING;
         use windows::Win32::Storage::FileSystem::PIPE_ACCESS_DUPLEX;
         use windows::Win32::System::Pipes::{CreateNamedPipeW, PIPE_TYPE_BYTE};
-        assert!((17..=20).contains(&APPLICATION.trim().len()) && APPLICATION.trim().bytes().all(|b| b.is_ascii_digit()));
+        // No number is no number, and never the one of the engine's makers.
+        assert_ne!(application(), Some(include_str!("../../../engine/packaging/discord-app-id.txt").trim()));
+        assert_eq!(application().is_none(), OWN.trim().is_empty());
         assert_eq!((playing("es-ES"), playing("nl"), playing("")), ("Jugando a", "Playing", "Playing"));
         let name = format!(r"\\.\pipe\suspect-discord-test-{}", std::process::id());
         // SAFETY: a pipe of this test alone, which owns the handle from here on.
@@ -178,7 +197,7 @@ mod tests {
             discord.read_exact(&mut said).unwrap();
             (head[0], serde_json::from_slice::<serde_json::Value>(&said).unwrap())
         };
-        assert_eq!(next(&mut discord), (0, serde_json::json!({ "v": 1, "client_id": APPLICATION.trim() })));
+        assert_eq!(next(&mut discord), (0, serde_json::json!({ "v": 1, "client_id": application().unwrap_or_default() })));
         send(&mut discord, 1, br#"{"cmd":"DISPATCH","evt":"READY"}"#).unwrap();
         let told = |discord: &mut File| {
             let (kind, said) = next(discord);

@@ -72,7 +72,7 @@ pub fn run(home: &Home, cfg: &Config, pc: &Pc, request: &Request, module: &Path,
         let _ = std::fs::remove_file(&start.progress);
     }
     // What is started and not what was noted of it: the note may have none, or be of another file.
-    let exe_sha256 = crate::update::sha256_file(&start.exe)?;
+    let exe_sha256 = crate::look::sha256(&start.exe)?;
     let log = home.logs().join(engine::log_name("virage.log"));
     if engine::cancelled() {
         return Err("cancelled".into());

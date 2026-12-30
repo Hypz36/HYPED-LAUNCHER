@@ -26,6 +26,7 @@ mod hyped;
 mod hyped_update;
 mod home;
 mod logscan;
+mod look;
 mod mods;
 mod music;
 mod native;
@@ -236,6 +237,8 @@ struct Boot {
     native_addons: Vec<&'static str>,
     /// Discord shows Native (`native::discord_on`).
     native_discord: bool,
+    /// The launcher has an application of its own at Discord (`discord.rs`): without one there is nothing to turn on.
+    discord: bool,
     mods: mods::State,
     /// The last session ended in a crash or a lost device.
     last_bad: Option<sessions::Session>,
@@ -353,6 +356,7 @@ fn boot_now(again: bool) -> Answer<Boot> {
         addons: addons::look(Path::new(&config.game_dir)),
         native_addons: native::addons_on(&home, &config),
         native_discord: native::discord_on(&home, &config),
+        discord: discord::application().is_some(),
         mods: mods::state(&home, chosen.as_ref().map(|c| home.versions().join(&c.tag)).as_deref(), home::local_app_data().ok().as_deref()),
         chosen: chosen.map(|c| c.tag).unwrap_or_default(),
         last_bad: last,
@@ -1694,6 +1698,12 @@ async fn saves_do(native: bool, what: String, id: String) -> Answer<()> {
     .await
 }
 
+/// The ZIPs with saved games that came to the Downloads folder since `since`: what the player just got from a page.
+#[tauri::command]
+async fn saves_arrived(since: u64) -> Answer<Vec<saves::shared::Arrived>> {
+    off(move || Ok(saves::shared::downloads().map(|d| saves::shared::arrived(&d, since)).unwrap_or_default())).await
+}
+
 // ---- storage ----
 
 #[tauri::command]
@@ -1776,7 +1786,7 @@ fn link(which: &str) -> Option<String> {
         // The community's channel where the way to get the DLSS 5 model is explained (for who is on the server: "fluxer" invites).
         "dlss5_help" => Some("https://fluxer.com/channels/1584997119159173126/1585448198913138692".into()),
         "streamline" => Some(nvfiles::SDK_PAGE.into()),
-        _ => None,
+        _ => saves::shared::page(which).map(str::to_string),
     }
 }
 
@@ -2071,6 +2081,7 @@ pub fn run() {
             driver_profile,
             saves_list,
             saves_do,
+            saves_arrived,
             storage_state,
             storage_do,
             music_song,

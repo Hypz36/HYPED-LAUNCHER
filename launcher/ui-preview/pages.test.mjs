@@ -1891,4 +1891,49 @@ const button = (label) => later.main.querySelectorAll('button').find((b) => b.te
   assert.ok(w.words.about_hyped[0].includes('DKSus17') && w.words.about_hyped[0].includes('Suspect'), 'whose work this is made from');
 }
 
+// Saves that others share: their pages, the ZIP that came from one, and the player's own kept first.
+{
+  const button = (w, focus) => w.main.querySelector(`[data-focus="${focus}"]`);
+  const w = await open('?arrived');
+  w.use('en');
+  await w.go('saves');
+  for (const id of ['rich', '100', '99', '65', '37']) {
+    await button(w, `shared-${id}`).fire('click');
+    assert.deepEqual({ ...w.calls.filter((c) => c[0] === 'open_link').at(-1)[1] }, { which: `save_${id}` });
+    for (const key of [`sr_${id}`, `sr_${id}_d`]) for (const lang of Object.keys(w.locales)) assert.ok(w.locales[lang][key], `${lang} ${key}`);
+  }
+  assert.ok(w.main.textContent.includes('In your Downloads: gta6-pc-100.zip'));
+  assert.ok(w.calls.find((c) => c[0] === 'saves_arrived')[1].since > Date.now() / 1000 - 90000, 'what came in the last day');
+  // Asked first; then it is played, and what was taken is not offered again.
+  const playing = button(w, 'shared-play').fire('click');
+  assert.ok(!w.calls.some((c) => c[0] === 'saves_do'), 'nothing before the answer');
+  await w.document.getElementById('modal').querySelectorAll('button').at(-1).fire('click');
+  await playing;
+  const done = w.calls.filter((c) => c[0] === 'saves_do').at(-1)[1];
+  assert.deepEqual([done.what, done.id], ['play_shared', 'C:\\Users\\you\\Downloads\\gta6-pc-100.zip']);
+  await w.go('saves');
+  assert.ok(!button(w, 'shared-play'));
+  const none = await open('?new');
+  await none.go('saves');
+  assert.ok(button(none, 'shared-100') && !button(none, 'shared-play'), 'also for who has not played yet');
+}
+
+// The launcher's look in the game has a switch; Discord has none while there is no application of the launcher's own.
+{
+  const w = await open('');
+  w.use('en');
+  await w.go('settings');
+  const row = [...w.main.querySelectorAll('.opt')].find((o) => o.textContent.includes('HYPED look in the game'));
+  const input = row.querySelector('input');
+  assert.equal(input.checked, true);
+  input.checked = false;
+  await input.fire('change');
+  assert.equal(w.calls.filter((c) => c[0] === 'save_config').at(-1)[1].config.own_look, false);
+  for (const query of ['', '?engines']) {
+    const quiet = await open(`${query || '?'}&nodiscord`);
+    await quiet.go('settings');
+    assert.ok(!quiet.main.textContent.includes('Discord'), query);
+  }
+}
+
 console.log(`${rows.length} options on ${new Set(place.values()).size} pages`);

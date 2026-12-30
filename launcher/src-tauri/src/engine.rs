@@ -385,6 +385,8 @@ pub struct Start {
     pub shaders: String,
     /// A verified opt-in planned for this child, scoped by fsr4xyz::activate.
     pub fsr4xyz: bool,
+    /// Whether the engine wears the launcher's look (`look.rs`); none: as it is.
+    pub look: Option<bool>,
 }
 
 impl Start {
@@ -484,7 +486,7 @@ pub fn plan(home: &Home, cfg: &Config, pc: &Pc, extra: &Extra) -> Result<Start, 
         if version.tag != cfg.selected {
             return Err("bench_engine_missing".into());
         }
-        let read = crate::update::sha256_file(&home::engine_exe(&home.versions().join(&version.tag)))?;
+        let read = crate::look::sha256(&home::engine_exe(&home.versions().join(&version.tag)))?;
         if !read.eq_ignore_ascii_case(&extra.exe_sha256) {
             return Err("bench_engine_changed".into());
         }
@@ -654,7 +656,7 @@ pub fn plan(home: &Home, cfg: &Config, pc: &Pc, extra: &Extra) -> Result<Start, 
     let fsr4xyz = cfg.fsr4xyz_enabled && !extra.safe && dialect != Dialect::Former && crate::fsr4xyz::available(&root);
     let exe = home::engine_exe(&root);
     let former = if dialect == Dialect::Former { dialect::former_word(&exe) } else { String::new() };
-    Ok(Start { fsr4xyz, exe, root, tag: version.tag, exe_sha256: version.exe_sha256, console, picture: shown, env, args, cache, settings, dialect, former, ..Start::default() })
+    Ok(Start { fsr4xyz, exe, root, tag: version.tag, exe_sha256: version.exe_sha256, console, picture: shown, env, args, cache, settings, dialect, former, look: Some(cfg.own_look), ..Start::default() })
 }
 
 /// The first start's game settings (the version's `default-settings.ini`), never over a file that is there.
@@ -849,6 +851,9 @@ pub(crate) fn not_inherited(name: &str) -> bool {
 pub(crate) fn spawn(start: &Start, args: &[String], log: &Path, more: &[(&str, String)]) -> Result<Child, String> {
     use std::os::windows::process::CommandExt;
     let file = |p: PathBuf| std::fs::File::create(p).map_err(|e| format!("log: {e}"));
+    if let Some(wanted) = start.look {
+        crate::look::ready(&start.exe, wanted);
+    }
     let mut c = Command::new(&start.exe);
     let ours = start.name_for_engine("SUSPECT_");
     for (k, _) in std::env::vars_os() {
@@ -865,6 +870,9 @@ pub(crate) fn spawn(start: &Start, args: &[String], log: &Path, more: &[(&str, S
         .stdout(file(with_end(log, ".stdout.log"))?)
         .stderr(file(log.to_path_buf())?)
         .creation_flags(CREATE_NO_WINDOW);
+    if let Some((k, v)) = crate::discord::ready(&start.root) {
+        c.env(k, v);
+    }
     let child = c.spawn().map_err(|e| format!("{}: {e}", start.exe.file_name().unwrap_or_default().to_string_lossy()))?;
     *CHILD.lock().unwrap_or_else(|e| e.into_inner()) = Some(child.id());
     Ok(child)
@@ -1220,7 +1228,14 @@ mod tests {
         assert!(there(), "it waits for an answer");
         drop(child.stdin.take());
         child.wait().unwrap();
-        assert!(!there());
+        // Its end is told a moment before Windows has taken its last thread down, on a busy PC a little longer.
+        let gone = (0..100).any(|n| {
+            if n > 0 {
+                std::thread::sleep(std::time::Duration::from_millis(20));
+            }
+            !there()
+        });
+        assert!(gone);
         assert_eq!(child.id(), id, "held until here");
     }
     #[test]
